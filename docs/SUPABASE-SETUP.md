@@ -31,11 +31,11 @@ The five free leads are a usage entitlement, not an automatic disclosure of five
 - Add tested server-side RPCs for role provisioning, package checkout, price calculation, EFT review, lead allocation and audit writes.
 - Restrict order item creation so a customer cannot choose their own price, package quantity or lead count.
 - Add server-side role checks and protected layouts / route handlers for owner, admin, researcher and customer routes.
-- Add automated RLS tests for anonymous, customer A, customer B, researcher, administrator and owner.
+- Add automated RLS and RPC tests for anonymous users, unverified users, customer A, customer B, researcher, administrator and owner. Include concurrent claim requests, no-inventory behaviour, exhausted credits, duplicate lead prevention, suspended accounts and rollback on failure.
 - Review every policy for cross-table access and ensure no personal data can be enumerated.
 - Add storage buckets and policies for EFT proof only after the payment workflow is designed.
 - Add retention, correction, deletion, objection and suppression procedures aligned to the organisation's POPIA obligations.
 
 ## Current registration and login behaviour
 
-The registration page calls Supabase Auth sign-up and requests email verification. It does not grant a staff role. The five-lead entitlement is created by the database trigger only after migration 0002 is applied. Until Supabase is configured and the migrations are reviewed and applied, registration cannot complete end-to-end. Login and dashboard routes also still need server-side protection. Do not put real leads or customer data into the preview.
+The registration page calls Supabase Auth sign-up and requests email verification. It does not grant a staff role. The five-lead entitlement is created by the database trigger only after migration 0002 is applied. The customer workspace now calls the `claim_free_business_leads` RPC and displays allocated results, but it cannot work until migrations 0001–0003 are reviewed and applied to the dedicated project. Login and dashboard routes still need full server-side protection. Paid subscriptions and recurring billing are not implemented. Do not put real leads or customer data into the preview.

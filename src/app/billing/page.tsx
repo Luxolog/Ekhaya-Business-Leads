@@ -5,9 +5,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 const plans = [
-  { code: "starter", name: "Starter", leads: 10, price: "R99", detail: "For focused outreach" },
-  { code: "growth", name: "Growth", leads: 30, price: "R249", detail: "For consistent prospecting", featured: true },
-  { code: "scale", name: "Business", leads: 50, price: "R399", detail: "For growing teams" },
+  { code: "starter", name: "Starter", leads: 15, price: "R89", detail: "For focused outreach" },
+  { code: "growth", name: "Growth", leads: 30, price: "R149", detail: "For consistent prospecting", featured: true },
+  { code: "scale", name: "Business", leads: 50, price: "R199", detail: "For growing teams" },
 ];
 
 type PaymentRequest = {
@@ -64,6 +64,7 @@ export default function BillingPage() {
       <div className="eyebrow">Plans and billing</div>
       <h1 style={{ fontFamily: "Manrope", fontSize: 36 }}>Choose how you grow</h1>
       <p className="muted">Monthly lead allocations. Your plan is activated only after payment is reviewed and confirmed.</p>
+      <p className="muted">New customers can start with five free eligible leads before choosing a monthly plan.</p>
       {loading ? <div className="notice">Checking your account…</div> : <>
         <div className="packages" style={{ marginTop: 24 }}>
           {plans.map(plan => <article className={`package ${plan.featured ? "featured" : ""}`} key={plan.code}>

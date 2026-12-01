@@ -218,7 +218,7 @@ create policy "categories_read_active" on public.categories for select to authen
 create policy "categories_manage_admin" on public.categories for all to authenticated
 using (public.current_app_role() in ('owner','admin')) with check (public.current_app_role() in ('owner','admin'));
 
-create policy "businesses_read_staff" on public.businesses for select to authenticated using (public.is_staff());
+create policy "businesses_read_admin" on public.businesses for select to authenticated using (public.current_app_role() in ('owner','admin'));
 create policy "businesses_manage_admin" on public.businesses for all to authenticated
 using (public.current_app_role() in ('owner','admin')) with check (public.current_app_role() in ('owner','admin'));
 create policy "businesses_researcher_insert" on public.businesses for insert to authenticated
@@ -227,7 +227,7 @@ create policy "businesses_researcher_read_assigned" on public.businesses for sel
 using (exists (select 1 from public.leads l where l.business_id = id and l.assigned_researcher = auth.uid()));
 
 create policy "leads_read_staff_or_buyer" on public.leads for select to authenticated
-using (public.is_staff() or public.has_purchased_lead(id));
+using (public.current_app_role() in ('owner','admin') or (public.current_app_role() = 'researcher' and assigned_researcher = auth.uid()) or public.has_purchased_lead(id));
 create policy "leads_insert_researcher" on public.leads for insert to authenticated
 with check (public.current_app_role() in ('owner','admin','researcher'));
 create policy "leads_update_admin" on public.leads for update to authenticated

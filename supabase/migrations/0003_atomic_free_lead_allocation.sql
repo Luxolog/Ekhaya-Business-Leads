@@ -118,11 +118,11 @@ begin
     limit least(requested_count, v_remaining)
     for update of l skip locked
   loop
-    insert into public.customer_lead_allocations(
+    insert into public.customer_lead_allocations as cla(
       customer_id, lead_id, entitlement_id, allocation_source
     )
     values (v_customer_id, v_lead.lead_id, v_entitlement.id, 'free_trial')
-    returning id, public.customer_lead_allocations.allocated_at
+    returning cla.id, cla.allocated_at
     into v_allocation_id, v_allocated_at;
 
     v_claimed := v_claimed + 1;

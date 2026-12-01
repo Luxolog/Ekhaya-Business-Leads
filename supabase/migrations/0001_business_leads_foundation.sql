@@ -211,8 +211,7 @@ alter table public.audit_logs enable row level security;
 
 create policy "profiles_read_self_or_staff" on public.profiles for select to authenticated
 using (id = auth.uid() or public.current_app_role() in ('owner','admin'));
-create policy "profiles_update_self_limited" on public.profiles for update to authenticated
-using (id = auth.uid()) with check (id = auth.uid() and role = (select p.role from public.profiles p where p.id = auth.uid()));
+-- Profile edits and role provisioning are intentionally server-managed in v1.
 
 create policy "provinces_read_authenticated" on public.provinces for select to authenticated using (true);
 create policy "categories_read_active" on public.categories for select to authenticated using (active or public.current_app_role() in ('owner','admin'));
@@ -220,16 +219,23 @@ create policy "categories_manage_admin" on public.categories for all to authenti
 using (public.current_app_role() in ('owner','admin')) with check (public.current_app_role() in ('owner','admin'));
 
 create policy "businesses_read_staff" on public.businesses for select to authenticated using (public.is_staff());
-create policy "businesses_manage_staff" on public.businesses for all to authenticated
-using (public.is_staff()) with check (public.is_staff());
+create policy "businesses_manage_admin" on public.businesses for all to authenticated
+using (public.current_app_role() in ('owner','admin')) with check (public.current_app_role() in ('owner','admin'));
+create policy "businesses_researcher_insert" on public.businesses for insert to authenticated
+with check (public.current_app_role() = 'researcher' and created_by = auth.uid());
+create policy "businesses_researcher_read_assigned" on public.businesses for select to authenticated
+using (exists (select 1 from public.leads l where l.business_id = id and l.assigned_researcher = auth.uid()));
 
 create policy "leads_read_staff_or_buyer" on public.leads for select to authenticated
 using (public.is_staff() or public.has_purchased_lead(id));
 create policy "leads_insert_researcher" on public.leads for insert to authenticated
 with check (public.current_app_role() in ('owner','admin','researcher'));
-create policy "leads_update_staff" on public.leads for update to authenticated
-using (public.current_app_role() in ('owner','admin','researcher'))
-with check (public.current_app_role() in ('owner','admin','researcher'));
+create policy "leads_update_admin" on public.leads for update to authenticated
+using (public.current_app_role() in ('owner','admin'))
+with check (public.current_app_role() in ('owner','admin'));
+create policy "leads_update_assigned_researcher" on public.leads for update to authenticated
+using (public.current_app_role() = 'researcher' and assigned_researcher = auth.uid() and status in ('collected','verified'))
+with check (public.current_app_role() = 'researcher' and assigned_researcher = auth.uid() and status in ('collected','verified'));
 create policy "leads_delete_admin" on public.leads for delete to authenticated
 using (public.current_app_role() in ('owner','admin'));
 
@@ -266,7 +272,7 @@ create policy "audit_read_admin" on public.audit_logs for select to authenticate
 using (public.current_app_role() in ('owner','admin'));
 
 grant select on public.provinces, public.categories, public.lead_packages to authenticated;
-grant select, update on public.profiles to authenticated;
+grant select on public.profiles to authenticated;
 grant select, insert, update, delete on public.businesses, public.leads, public.lead_verifications to authenticated;
 grant select, insert, update on public.orders, public.order_items to authenticated;
 grant select on public.order_leads to authenticated;

@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function NotFound(){return <main className="shell dashboard"><div className="content-card"><div className="eyebrow">404 · Page not found</div><h1 style={{fontFamily:"Manrope"}}>We could not find that page.</h1><p className="muted">The page may have moved or the address may be incorrect.</p><Link className="button" href="/">Return home</Link></div></main>}

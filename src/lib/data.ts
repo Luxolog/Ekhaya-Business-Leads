@@ -1,9 +1,10 @@
 import type { LeadPackage, LeadRecord } from "./types";
 
 export const leadPackages: LeadPackage[] = [
-  { id: "starter", name: "Starter", leadCount: 10, priceZar: 99, description: "A focused starting list for your next outreach campaign." },
+  { id: "free", name: "Free", leadCount: 5, priceZar: 0, description: "Try the platform with five eligible business leads." },
+  { id: "starter", name: "Starter", leadCount: 10, priceZar: 99, description: "A focused monthly allocation for your next outreach campaign." },
   { id: "growth", name: "Growth", leadCount: 30, priceZar: 249, description: "More opportunities to build a consistent pipeline.", featured: true },
-  { id: "scale", name: "Scale", leadCount: 50, priceZar: 399, description: "A larger list for teams ready to grow." },
+  { id: "scale", name: "Business", leadCount: 50, priceZar: 399, description: "A larger monthly allocation for teams ready to grow." },
 ];
 
 // Demonstration-only records. Never treat these as real or purchasable leads.

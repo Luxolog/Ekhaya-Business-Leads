@@ -98,9 +98,9 @@ create table if not exists public.lead_packages (
 );
 
 insert into public.lead_packages(name,lead_count,price_cents,description) values
- ('Starter',10,9900,'10 business leads'),
- ('Growth',30,24900,'30 business leads'),
- ('Scale',50,39900,'50 business leads')
+ ('Starter',15,8900,'15 business leads'),
+ ('Growth',30,14900,'30 business leads'),
+ ('Business',50,19900,'50 business leads')
 on conflict do nothing;
 
 create table if not exists public.orders (

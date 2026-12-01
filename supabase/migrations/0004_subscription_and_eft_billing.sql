@@ -15,7 +15,7 @@ create table if not exists public.subscription_plans (
 );
 
 insert into public.subscription_plans(plan_code,display_name,monthly_lead_limit,monthly_price_cents)
-values ('starter','Starter',10,9900),('growth','Growth',30,24900),('scale','Business',50,39900)
+values ('starter','Starter',15,8900),('growth','Growth',30,14900),('scale','Business',50,19900)
 on conflict (plan_code) do update set
   display_name = excluded.display_name,
   monthly_lead_limit = excluded.monthly_lead_limit,

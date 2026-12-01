@@ -92,7 +92,7 @@ export default function CustomerPage() {
           <h2>Claim a free business lead</h2>
           <p className="muted">Each claim uses one credit. Only published, approved, verified records that pass the platform's eligibility checks can be allocated.</p>
           <button className="button" disabled={claiming} onClick={claimLeads}>{claiming?"Allocating…":"Claim 1 free lead"}</button>
-        </div>:<div className="notice">{entitlement?"Your free allocation has been used or is inactive. Paid subscription activation will be available in a later phase.":"No active free entitlement was found. Contact support if you believe this is an error."}</div>}
+        </div>:<div className="notice">{entitlement?"Your free allocation has been used or is inactive. Choose a monthly plan to request EFT payment and activate paid credits after administrator confirmation.":"No active free entitlement was found. Contact support if you believe this is an error."}</div>}
         {message&&<p className="notice" role="status">{message}</p>}
         <section className="content-card">
           <h2>Your allocated leads</h2>
@@ -106,8 +106,8 @@ export default function CustomerPage() {
         </section>
         <div className="content-card" style={{marginTop:20}}>
           <h2>Need more leads?</h2>
-          <p className="muted">Our paid monthly plans are being prepared. You will be able to upgrade when subscription payments and account billing are enabled.</p>
-          <Link className="button secondary" href="/#packages">View plans</Link>
+          <p className="muted">Choose a monthly plan and request EFT payment. Paid credits are added only after an administrator confirms the payment.</p>
+          <Link className="button secondary" href="/billing">View monthly plans</Link>
         </div>
       </>}
     </div>

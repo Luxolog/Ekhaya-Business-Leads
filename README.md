@@ -1,11 +1,27 @@
 # Ekhaya Business Leads
 
-A South African business-lead marketplace built with Next.js, TypeScript and Supabase.
+A South African freemium business-lead marketplace built with Next.js, TypeScript and Supabase.
+
+## Customer model
+
+- Open customer self-registration with email verification
+- Five free lead credits for each eligible new customer account
+- Paid monthly plans proposed at 10 leads for R99, 30 leads for R249 and 50 leads for R399
+- Customers can start free and upgrade as their needs grow
+- Free credits are entitlements, not a promise that five leads are immediately available
+- Every lead must pass provenance, lawful-basis, purpose, verification, approval and suppression checks before disclosure
+
+## Internal roles
+
+- Customer: self-registers; cannot choose or assign a staff role
+- Lead Researcher: owner/admin provisioned
+- Administrator: owner provisioned
+- Owner: full platform control
 
 ## Product scope
 
-- Public marketing site and lead-package catalogue
-- Customer accounts, orders and purchased-lead access
+- Public marketing site and plan catalogue
+- Customer accounts, entitlements, orders and purchased-lead access
 - Lead researcher workspace for sourcing and verification
 - Owner / administrator workspace for approvals, staff and operations
 - Lead lifecycle: collected → verified → owner approved → published → purchased / delivered
@@ -13,19 +29,20 @@ A South African business-lead marketplace built with Next.js, TypeScript and Sup
 
 ## Initial commercial assumptions
 
-- 10 leads — R99
-- 30 leads — R249
-- 50 leads — R399
-- Version 1 payment handling: manual EFT review; no payment gateway integration.
+- Free: 5 lead credits
+- Starter: 10 leads — R99/month
+- Growth: 30 leads — R249/month
+- Business: 50 leads — R399/month
+- Version 1 payment handling is planned as manual EFT review; no payment gateway or recurring billing integration is implemented.
 
-These are initial product decisions and must be confirmed before launch.
+All paid prices and plan rules remain proposed and require final approval before launch.
 
 ## Technical direction
 
 - Next.js App Router + TypeScript
-- Supabase PostgreSQL, Auth and Storage
+- Supabase PostgreSQL and Auth
 - Vercel deployment (not configured)
-- Proposed host: `leads.ekhayatech.co.za` (DNS not configured)
+- Proposed host: leads.ekhayatech.co.za (DNS not configured)
 
 ## Security boundaries
 
@@ -39,4 +56,4 @@ These are initial product decisions and must be confirmed before launch.
 
 ## Build status
 
-Foundation documentation only. No Supabase project, schema, authentication, payments, domain, email or deployment has been configured yet.
+The public landing page, plan catalogue, customer registration UI and draft freemium entitlement migration are committed on the foundation branch. The application is not yet connected to Supabase. The migrations are unreviewed drafts and have not been applied. Customer dashboards, secure lead allocation, paid subscription activation, payment processing, protected routes, automated tests, deployment, domain and email are not configured.

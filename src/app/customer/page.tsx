@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
-type Entitlement = { lead_limit: number; leads_used: number; status: string };
+type Entitlement = { lead_limit: number; leads_used: number; status: string; entitlement_type: "free_trial" | "subscription"; plan_code: string; period_end?: string | null };
 type ClaimedLead = {
   allocation_id: string;
   lead_id: string;
@@ -36,13 +36,23 @@ export default function CustomerPage() {
     }
     const {data,error}=await supabase
       .from("customer_entitlements")
-      .select("lead_limit,leads_used,status")
+      .select("lead_limit,leads_used,status,entitlement_type,plan_code,period_end")
+      .eq("customer_id",user.id)
+      .eq("entitlement_type","subscription")
+      .eq("status","active")
+      .gt("period_end",new Date().toISOString())
+      .maybeSingle();
+    if(error) throw error;
+    if(data) { setEntitlement(data as Entitlement); return; }
+    const free=await supabase
+      .from("customer_entitlements")
+      .select("lead_limit,leads_used,status,entitlement_type,plan_code,period_end")
       .eq("customer_id",user.id)
       .eq("entitlement_type","free_trial")
       .eq("status","active")
       .maybeSingle();
-    if(error) throw error;
-    setEntitlement(data);
+    if(free.error) throw free.error;
+    setEntitlement(free.data as Entitlement | null);
   },[]);
 
   useEffect(()=>{
@@ -59,12 +69,13 @@ export default function CustomerPage() {
     setMessage("");
     try {
       const supabase=createClient();
-      const {data,error}=await supabase.rpc("claim_free_business_leads",{requested_count:1});
+      const rpcName=entitlement?.entitlement_type==="subscription"?"claim_subscription_business_leads":"claim_free_business_leads";
+      const {data,error}=await supabase.rpc(rpcName,{requested_count:1});
       if(error) throw error;
       const claimed=(data??[]) as ClaimedLead[];
       setLeads(current=>[...claimed,...current]);
       setMessage(claimed.length
-        ? "Your free lead has been allocated to your account."
+        ? "Your lead has been allocated to your account."
         : "No eligible leads were returned.");
       await refresh();
     } catch(error) {
@@ -81,18 +92,18 @@ export default function CustomerPage() {
     <div style={{marginTop:34}}>
       <div className="eyebrow">Customer workspace</div>
       <h1 style={{fontFamily:"Manrope",fontSize:36}}>Your business leads</h1>
-      <p className="muted">Your free allocation and the business opportunities you have claimed.</p>
+      <p className="muted">Your current lead allowance and the business opportunities you have claimed.</p>
       {loading?<div className="notice">Loading your account…</div>:!isConfigured?<div className="notice">Account service is not ready: {message} The dedicated Business Leads Supabase project and reviewed migrations must be configured first.</div>:<>
         <div className="statgrid">
-          <div className="stat"><span className="muted">Free leads remaining</span><b>{entitlement?remaining:"—"}</b></div>
-          <div className="stat"><span className="muted">Free leads used</span><b>{entitlement?.leads_used??"—"}</b></div>
-          <div className="stat"><span className="muted">Free allowance</span><b>{entitlement?.lead_limit??"—"}</b></div>
+          <div className="stat"><span className="muted">Leads remaining</span><b>{entitlement?remaining:"—"}</b></div>
+          <div className="stat"><span className="muted">Leads used</span><b>{entitlement?.leads_used??"—"}</b></div>
+          <div className="stat"><span className="muted">Monthly allowance</span><b>{entitlement?.lead_limit??"—"}</b></div>
         </div>
         {entitlement?.status==="active"&&remaining>0?<div className="content-card" style={{marginBottom:20}}>
-          <h2>Claim a free business lead</h2>
+          <h2>Claim a business lead</h2>
           <p className="muted">Each claim uses one credit. Only published, approved, verified records that pass the platform's eligibility checks can be allocated.</p>
-          <button className="button" disabled={claiming} onClick={claimLeads}>{claiming?"Allocating…":"Claim 1 free lead"}</button>
-        </div>:<div className="notice">{entitlement?"Your free allocation has been used or is inactive. Choose a monthly plan to request EFT payment and activate paid credits after administrator confirmation.":"No active free entitlement was found. Contact support if you believe this is an error."}</div>}
+          <button className="button" disabled={claiming} onClick={claimLeads}>{claiming?"Allocating…":"Claim 1 lead"}</button>
+        </div>:<div className="notice">{entitlement?"Your current lead allowance has been used or is inactive. Choose a monthly plan to request EFT payment and activate paid credits after administrator confirmation.":"No active free entitlement was found. Contact support if you believe this is an error."}</div>}
         {message&&<p className="notice" role="status">{message}</p>}
         <section className="content-card">
           <h2>Your allocated leads</h2>

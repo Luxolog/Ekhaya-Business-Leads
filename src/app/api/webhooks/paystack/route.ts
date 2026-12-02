@@ -4,6 +4,18 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 
+type PaystackEvent = {
+  event?: string;
+  data?: {
+    id?: string | number;
+    reference?: string;
+    subscription_code?: string;
+    subscription?: { subscription_code?: string };
+    customer?: { email?: string; customer_code?: string };
+    email_token?: string;
+  };
+};
+
 function validLegacySignature(raw: Buffer, signature: string | null, secret: string) {
   if (!signature || !/^[a-f0-9]{128}$/i.test(signature)) return false;
   const expected = createHmac("sha512", secret).update(raw).digest();
@@ -51,7 +63,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
 
-  let event: any;
+  let event: PaystackEvent;
   try { event = JSON.parse(raw.toString("utf8")); } catch {
     return NextResponse.json({ error: "Invalid event payload." }, { status: 400 });
   }

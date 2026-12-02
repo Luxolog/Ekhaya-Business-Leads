@@ -3,7 +3,7 @@ import "server-only";
 const BASE_URL = "https://api.reefapi.com";
 export type ReefApiEnvelope<T> = {
   ok: boolean; data?: T;
-  meta?: { latency_ms?: number; record_count?: number; completeness_pct?: number; fetched_at?: string; charged_credits?: number };
+  meta?: { api?: string; endpoint?: string; latency_ms?: number; record_count?: number; completeness_pct?: number; fetched_at?: string; charged_credits?: number };
   error?: { code?: string; message?: string; retryable?: boolean } | null;
 };
 export class ReefApiError extends Error {

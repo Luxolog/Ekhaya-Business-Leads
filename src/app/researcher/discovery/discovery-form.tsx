@@ -88,7 +88,8 @@ export default function DiscoveryForm() {
                 <p style={{ margin: "6px 0" }}>Phone: {candidate.phone || "Not supplied"} · Website: {candidate.website || "Not supplied"}</p>
                 {candidate.publicEmail && <p style={{ margin: "6px 0" }}>Published email: {candidate.publicEmail}</p>}
                 <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Source status: {candidate.operatingStatus.replaceAll("_", " ")} · Observed: {new Date(candidate.sourceObservedAt).toLocaleString("en-ZA")}</p>
-                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Cross-source matches: {(candidate.matchedSources || ["Google Maps"]).join(", ")} · Corroborated fields: {(candidate.corroboratedFields || []).join(", ") || "None"}</p>\n                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Not eligible for paid allocation. Cross-source matches are not full verification; independent checks and owner approval remain required.</p>
+                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Cross-source matches: {(candidate.matchedSources || ["Google Maps"]).join(", ")} · Corroborated fields: {(candidate.corroboratedFields || []).join(", ") || "None"}</p>
+                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Not eligible for paid allocation. Cross-source matches are not full verification; independent checks and owner approval remain required.</p>
               </article>)}
             </div>}
         </section>

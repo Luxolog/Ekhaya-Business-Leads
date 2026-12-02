@@ -33,37 +33,29 @@ export async function createResearchLeadAction(formData: FormData) {
   if (sourceUrl && !/^https:\/\//i.test(sourceUrl)) redirect("/researcher?result=invalid-source");
 
   if (user && user.id) {
-    const { data: business, error: businessError } = await supabase
-      .from("businesses")
-      .insert({
-        trading_name: tradingName,
-        legal_name: legalName,
-        category_id: categoryId,
-        province_code: provinceCode,
-        locality,
-        website_url: website,
-        general_business_email: email,
-        general_business_phone: phone,
-        created_by: user.id,
-      })
-      .select("id")
-      .single();
-
-    if (businessError || !business) redirect("/researcher?result=business-save-failed");
-
-    const { error: leadError } = await supabase.from("leads").insert({
-      business_id: business.id,
-      status: "collected",
-      assigned_researcher: user.id,
-      source_reference: sourceReference,
-      source_url: sourceUrl,
-      lawful_basis: lawfulBasis,
-      permitted_purpose: purpose,
-      marketing_permission: "not_assessed",
-      personal_information_present: personalInfo,
+    const { data, error } = await supabase.rpc("create_research_business_lead", {
+      p_trading_name: tradingName,
+      p_legal_name: legalName,
+      p_category_id: categoryId,
+      p_province_code: provinceCode,
+      p_locality: locality,
+      p_website_url: website,
+      p_general_business_email: email,
+      p_general_business_phone: phone,
+      p_source_reference: sourceReference,
+      p_source_url: sourceUrl,
+      p_lawful_basis: lawfulBasis,
+      p_permitted_purpose: purpose,
+      p_personal_information_present: personalInfo,
     });
 
-    if (leadError) redirect("/researcher?result=lead-save-failed");
+    if (error) redirect("/researcher?result=lead-save-failed");
+    const result = data as { created?: boolean; reason?: string; quality_score?: number };
+    if (!result?.created) {
+      if (result?.reason === "possible_duplicate") redirect("/researcher?result=possible-duplicate");
+      if (result?.reason === "suppressed_match") redirect("/researcher?result=suppressed-match");
+      redirect("/researcher?result=lead-save-failed");
+    }
   }
 
   revalidatePath("/researcher");

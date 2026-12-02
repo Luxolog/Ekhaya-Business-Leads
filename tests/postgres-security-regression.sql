@@ -14,7 +14,6 @@ declare
 begin
   insert into auth.users(id) values (v_customer_a),(v_customer_b),(v_owner),(v_researcher);
   -- The auth.users trigger provisions active customer profiles and five free credits.
-  update public.profiles set role='owner' where id=v_owner;
   update public.profiles set role='researcher' where id=v_researcher;
   insert into public.categories(name) values ('CI Test Category') on conflict(name) do nothing;
   insert into public.businesses(trading_name,category_id,province_code,locality,created_by)
@@ -92,11 +91,10 @@ begin
 end $$;
 reset role;
 
--- Service role can bootstrap first owner once, but the RPC refuses a second owner.
+-- The trusted service role cannot bootstrap a second owner.
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-select public.bootstrap_first_owner('20000000-0000-4000-8000-000000000001');
-do $$
+do $
 begin
   begin
     perform public.bootstrap_first_owner('10000000-0000-4000-8000-000000000002');

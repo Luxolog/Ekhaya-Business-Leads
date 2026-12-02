@@ -21,10 +21,10 @@ returns text
 language sql
 immutable
 security definer
-set search_path = ''
-as $$
+set search_path = extensions, public, pg_temp
+as $
   select encode(
-    public.digest(
+    digest(
       convert_to(
         lower(trim(coalesce(p_kind,''))) || ':' ||
         case lower(trim(coalesce(p_kind,'')))

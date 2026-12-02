@@ -27,7 +27,7 @@ The five free welcome leads are a once-off entitlement, not a recurring monthly 
 - Public marketing site and approved plan catalogue
 - Customer accounts, entitlements, payment requests and purchased-lead access
 - Researcher workspace for business capture, provenance, lawful-basis and purpose recording, and verification evidence
-- Owner dashboard with lead/customer/payment summary, submitted EFT review and staff access management
+- Owner dashboard with lead/customer/payment summary, verified-lead review, separate approval/publication controls, submitted EFT review and staff access management
 - Manual EFT payment review for the initial MVP
 - Private proof-of-payment uploads with customer/payment-scoped Storage policies, file type/size limits and owner-only short-lived signed access
 - Lead lifecycle: collected → verified → owner approved → published → allocated
@@ -56,9 +56,9 @@ The public landing page, approved plan data, customer registration and login int
 
 The owner dashboard reads summary counts, lists submitted subscription EFTs and existing staff profiles, and provides server actions for EFT approval/rejection and staff role/status changes. Each action re-checks the owner role and delegates the final decision to a database RPC. It displays only whether a proof file exists and its private storage path; it does not create a public proof URL. The dashboard has not been run against a connected database.
 
-Eight draft database migrations are present under `supabase/migrations/`. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database. Migration 0008 creates a private proof bucket, customer/payment-folder upload and read policies, and hardens the EFT submission RPC to require an existing uploaded object. Route protection includes middleware role checks and server-side layouts for owner, researcher, customer and billing areas.
+Nine draft database migrations are present under `supabase/migrations/`. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database. Migration 0008 creates a private proof bucket, customer/payment-folder upload and read policies, and hardens the EFT submission RPC to require an existing uploaded object. Route protection includes middleware role checks and server-side layouts for owner, researcher, customer and billing areas.
 
-Supabase is not connected. Private proof uploads and owner-only signed access are implemented in code but remain untested against Supabase. Local lint/typecheck/build verification, automated database tests and end-to-end tests remain outstanding. The researcher workspace creates collected drafts and records verification outcomes; it does not approve or publish leads. It has not been tested against a connected database. Duplicate detection, owner lead approval/publication controls, local lint/typecheck/build verification and automated tests remain outstanding.
+Supabase is not connected. Private proof uploads and owner-only signed access are implemented in code but remain untested against Supabase. Local lint/typecheck/build verification, automated database tests and end-to-end tests remain outstanding. The researcher workspace creates collected drafts and records verification outcomes; verification never approves or publishes a lead. Migration 0009 adds guarded owner/admin review RPCs, explicit approval and separate publication, a rejection state, return-for-correction handling and audit events. The owner dashboard displays provenance, lawful basis, purpose, marketing-permission assessment, suppression state and verification history before review. Approval requires an explicit confirmation that the proposed use is permitted; publication is a second action. The allocation RPCs in migrations 0003 and 0005 already restrict customer allocation to published, approved, eligible records. This workflow has not been tested against a connected database. Duplicate detection, local lint/typecheck/build verification and automated tests remain outstanding.
 
 ## Local verification
 

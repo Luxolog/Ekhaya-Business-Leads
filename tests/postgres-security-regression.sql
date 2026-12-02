@@ -54,7 +54,7 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $;
+end $$;
 reset role;
 
 -- Trusted service role establishes the first owner before owner-only tests.

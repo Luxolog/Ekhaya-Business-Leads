@@ -32,6 +32,7 @@ export async function POST(request: NextRequest) {
   const city = typeof input.city === "string" ? input.city.trim() : "";
   const province = typeof input.province === "string" ? input.province : "";
   const maxResults = typeof input.maxResults === "number" ? input.maxResults : 20;
+  const crossCheck = input.crossCheck === true;
   if (keyword.length < 2 || keyword.length > 80) return NextResponse.json({ error: "Keyword must contain 2–80 characters." }, { status: 400 });
   if (city.length < 2 || city.length > 80) return NextResponse.json({ error: "Enter a valid South African city or town." }, { status: 400 });
   if (!SOUTH_AFRICAN_PROVINCES.includes(province as SouthAfricanProvince)) return NextResponse.json({ error: "Select one of South Africa's nine provinces." }, { status: 400 });
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await discoverSouthAfricanBusinesses({
-      keyword, city, province: province as SouthAfricanProvince, maxResults, includeContacts: false,
+      keyword, city, province: province as SouthAfricanProvince, maxResults, crossCheck, includeContacts: false,
     });
     return NextResponse.json({
       ...result,

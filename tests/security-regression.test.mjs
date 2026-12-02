@@ -1,3 +1,13 @@
+test("login routes active users to the workspace matching their database role", async () => {
+  const login = await read("src/app/login/page.tsx");
+  assert.match(login, /from\("profiles"\)/);
+  assert.match(login, /profile\.account_status!=="active"/);
+  assert.match(login, /profile\.role==="owner"[\s\S]*"\/owner"/);
+  assert.match(login, /profile\.role==="admin" \|\| profile\.role==="researcher"[\s\S]*"\/researcher"/);
+  assert.match(login, /profile\.role==="customer"[\s\S]*"\/customer"/);
+  assert.match(login, /await supabase\.auth\.signOut\(\)/);
+});
+
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";

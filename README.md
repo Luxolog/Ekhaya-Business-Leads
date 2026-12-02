@@ -69,3 +69,18 @@ Install dependencies with `npm install`, then run:
 - `npm run build`
 
 These commands have not been reported as passing unless run in a configured local environment.
+
+
+## Ekhaya Technologies product division — South African intelligence
+
+Ekhaya Business Leads is a product division of Ekhaya Technologies, focused on South African SMEs, marketplace sellers, retailers, wholesalers, suppliers and service providers.
+
+The south-africa-intelligence branch adds an initial server-side ReefAPI discovery adapter and a staff-only researcher page at /researcher/discovery. The discovery endpoint is feature-flagged, caps each request at 20 candidates, and returns preview data only. It does not write to Supabase. All returned records are explicitly unverified and ineligible for paid allocation.
+
+See docs/reefapi-south-africa-pipeline.md for source strategy, provider costs, verification requirements, POPIA safeguards and release gates.
+
+Additional server environment:
+- REEFAPI_KEY — server-side ReefAPI secret; never expose it to the browser.
+- REEFAPI_DISCOVERY_ENABLED=false — keep disabled until a controlled pilot is approved.
+
+The ReefAPI feature must not be enabled until the repository and deployment secrets are secured, server-side configuration is completed, and authorization/cost controls have been tested.

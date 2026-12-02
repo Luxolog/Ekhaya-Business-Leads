@@ -186,6 +186,32 @@ alter table public.leads
   check (status not in ('approved','published','purchased') or quality_score >= 60)
   not valid;
 
+-- Suppression must also revoke future authenticated reads of previously
+-- purchased lead rows. It cannot retract copies already downloaded.
+create or replace function public.has_purchased_lead(target_lead uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $
+  select exists (
+    select 1
+    from public.order_leads ol
+    join public.order_items oi on oi.id = ol.order_item_id
+    join public.orders o on o.id = oi.order_id
+    join public.leads l on l.id = ol.lead_id
+    where ol.lead_id = target_lead
+      and o.customer_id = auth.uid()
+      and o.status in ('paid','fulfilled')
+      and l.status in ('published','purchased')
+      and l.suppression_reason is null
+  )
+$;
+
+revoke all on function public.has_purchased_lead(uuid) from public, anon;
+grant execute on function public.has_purchased_lead(uuid) to authenticated;
+
 create or replace function public.manage_business_suppression(
   p_kind text,
   p_value text,

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAppRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { manageStaffAction, openPaymentProofAction, publishBusinessLeadAction, reviewBusinessLeadAction, reviewEftAction } from "./actions";
+import { manageBusinessSuppressionAction, manageStaffAction, openPaymentProofAction, publishBusinessLeadAction, reviewBusinessLeadAction, reviewEftAction } from "./actions";
 
 type SearchParams = Promise<{ result?: string }>;
 
@@ -13,6 +13,9 @@ const resultMessages: Record<string, string> = {
   "lead-publish-failed": "Lead could not be published. Recheck approval and eligibility requirements.",
   "invalid-lead-review": "The lead review request was invalid.",
   "marketing-confirmation-required": "Confirm the permitted marketing use before approving this lead.",
+  "suppression-saved": "Suppression entry saved. Matching unpublished leads have been blocked.",
+  "suppression-failed": "Suppression entry could not be saved. Check the value and database migration.",
+  "invalid-suppression": "Provide a valid suppression type, value and reason.",
   "payment-review-failed": "Payment review could not be completed. Check the payment status and try again.",
   "invalid-payment-action": "The payment action was invalid.",
   "staff-updated": "Staff account updated.",
@@ -41,7 +44,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
     supabase.from("profiles").select("id,full_name,role,account_status,created_at")
       .in("role", ["admin", "researcher"]).order("created_at", { ascending: false }).limit(100),
     supabase.from("leads")
-      .select("id,status,source_reference,source_url,lawful_basis,permitted_purpose,marketing_permission,personal_information_present,suppression_reason,last_verified_at,owner_review_note,created_at,businesses(trading_name,locality,province_code),lead_verifications(outcome,verification_method,evidence_reference,verified_at)")
+      .select("id,status,source_reference,source_url,lawful_basis,permitted_purpose,marketing_permission,personal_information_present,suppression_reason,last_verified_at,owner_review_note,quality_score,quality_flags,quality_checked_at,created_at,businesses(trading_name,locality,province_code),lead_verifications(outcome,verification_method,evidence_reference,verified_at)")
       .in("status", ["verified", "approved"]).order("last_verified_at", { ascending: false }).limit(100),
   ]);
 
@@ -96,6 +99,8 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
                     <p>Marketing permission: {lead.marketing_permission}</p>
                     <p>Personal information present: {lead.personal_information_present ? "Yes — not eligible for this publication workflow" : "No"}</p>
                     <p>Suppression: {lead.suppression_reason || "No suppression reason recorded"}</p>
+                    <p>Quality score: {lead.quality_score}/100 · Checked: {lead.quality_checked_at ? new Date(lead.quality_checked_at).toLocaleString("en-ZA") : "Not checked"}</p>
+                    <p className="muted">Quality flags: {lead.quality_flags?.length ? lead.quality_flags.join(", ") : "No flags recorded"}</p>
                     <p>Last verified: {lead.last_verified_at ? new Date(lead.last_verified_at).toLocaleString("en-ZA") : "Not verified"}</p>
                     <p className="muted">Verification records: {verifications.length}; latest outcome: {latest?.outcome ?? "None"}{latest?.verification_method ? ` · ${latest.verification_method}` : ""}{latest?.evidence_reference ? ` · Evidence: ${latest.evidence_reference}` : ""}</p>
                     {lead.owner_review_note && <p className="muted">Previous owner note: {lead.owner_review_note}</p>}
@@ -131,6 +136,26 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
         </section>
 
         <section className="content-card" style={{ marginTop: 24 }}>
+        <section className="content-card" style={{ marginTop: 24 }}>
+          <h2>Suppression management</h2>
+          <p className="muted">Owner-only control. Add an email, phone number or domain to the suppression register. The system stores a one-way hash of the identifier, applies the reason to matching lead records and blocks future capture matches. Do not enter unrelated personal information.</p>
+          <form action={manageBusinessSuppressionAction} style={{ display: "grid", gap: 10, maxWidth: 560 }}>
+            <label htmlFor="suppression-kind">Identifier type</label>
+            <select id="suppression-kind" name="kind" defaultValue="email">
+              <option value="email">Business email</option>
+              <option value="phone">Business phone</option>
+              <option value="domain">Website domain</option>
+            </select>
+            <label htmlFor="suppression-value">Email, phone or domain</label>
+            <input id="suppression-value" name="value" required maxLength={254} />
+            <label htmlFor="suppression-reason">Reason</label>
+            <textarea id="suppression-reason" name="reason" required maxLength={500} rows={2} />
+            <label htmlFor="suppression-source">Source / request reference (optional)</label>
+            <input id="suppression-source" name="source" maxLength={500} />
+            <button className="button" type="submit">Add suppression entry</button>
+          </form>
+        </section>
+
           <h2>Subscription payment review</h2>
           <p className="muted">Only submitted EFTs appear here. Confirm the payment in the business bank account before approving it. Never approve based on an uploaded image alone.</p>
           {!paymentResult.data?.length ? <p className="muted">There are no submitted EFT payments awaiting review.</p> : (

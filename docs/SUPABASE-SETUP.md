@@ -9,10 +9,11 @@ Ekhaya Business Leads is a self-service freemium marketplace:
 - Customers can register themselves with email and password.
 - Email verification must be enabled in Supabase Auth before customer access is allowed.
 - Migration 0002 provisions a customer profile and five free lead credits after an auth user is created.
-- Customers can request a monthly Starter, Growth or Business subscription from the billing page.
+- Customers can request a monthly Starter (R89 / 15 leads), Growth (R149 / 30 leads) or Business (R199 / 50 leads) subscription from the billing page.
 - Migration 0004 creates a server-priced EFT payment request. Customers cannot set prices or mark payments as paid.
 - An active owner/admin must review a submitted EFT through the `review_subscription_eft` RPC. Only an approved payment activates the subscription and creates the monthly lead entitlement.
 - Migration 0005 adds atomic allocation against paid monthly credits.
+- Migration 0006 restricts researcher-created leads to collected drafts, disables direct customer inserts into legacy order tables pending trusted checkout, and hardens RLS helper function search paths.
 - This is a manual EFT foundation, not automatic recurring billing. No payment gateway, card debit or scheduled collection is configured.
 - Staff access is separate: researcher, administrator and owner roles must be provisioned by an authorised owner/admin workflow. Public registration must never allow a user to choose a staff role.
 
@@ -25,6 +26,7 @@ The five free leads and paid monthly credits are usage entitlements, not automat
 3. `0003_atomic_free_lead_allocation.sql`
 4. `0004_subscription_and_eft_billing.sql`
 5. `0005_paid_lead_allocation.sql`
+6. `0006_security_hardening.sql`
 
 These migrations are drafts and have **not** been applied to any Supabase project. Review and test all SQL before use.
 
@@ -46,11 +48,10 @@ These migrations are drafts and have **not** been applied to any Supabase projec
 ## Important security work still required
 
 - Add tested server-side role provisioning, protected layouts and route handlers for owner, admin, researcher and customer routes. Current client-side checks are not sufficient as the only protection.
-- Restrict order item creation so a customer cannot choose their own price, package quantity or lead count.
+- Keep direct customer writes to legacy orders disabled until a trusted server-side checkout workflow calculates prices, quantities and lead counts.
 - Add automated RLS and RPC tests for anonymous users, unverified users, customer A, customer B, researcher, administrator and owner.
 - Validate that only approved, current, non-personal business records with an explicit permitted marketing purpose can be allocated. POPIA and direct-marketing compliance require legal review; publicly visible data is not automatically available for resale or marketing.
 - Add retention, correction, deletion, objection and suppression procedures aligned to the organisation's POPIA obligations.
-- Review plan pricing and monthly allocations before publishing them as final commercial terms.
 
 ## Current implementation status
 

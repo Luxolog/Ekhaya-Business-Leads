@@ -8,6 +8,12 @@ export const dynamic = "force-dynamic";
 const ALLOWED_ROLES = ["owner", "admin", "researcher"] as const;
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!origin || new URL(origin).origin !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "Cross-origin discovery requests are not allowed." }, { status: 403 });
+  }
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 4096) return NextResponse.json({ error: "Discovery request is too large." }, { status: 413 });
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
@@ -33,6 +39,9 @@ export async function POST(request: NextRequest) {
   const province = typeof input.province === "string" ? input.province : "";
   const maxResults = typeof input.maxResults === "number" ? input.maxResults : 20;
   const crossCheck = input.crossCheck === true;
+  if (crossCheck && process.env.REEFAPI_MULTISOURCE_ENABLED !== "true") {
+    return NextResponse.json({ error: "Multi-source cross-checking is disabled until separately approved." }, { status: 503 });
+  }
   if (keyword.length < 2 || keyword.length > 80) return NextResponse.json({ error: "Keyword must contain 2–80 characters." }, { status: 400 });
   if (city.length < 2 || city.length > 80) return NextResponse.json({ error: "Enter a valid South African city or town." }, { status: 400 });
   if (!SOUTH_AFRICAN_PROVINCES.includes(province as SouthAfricanProvince)) return NextResponse.json({ error: "Select one of South Africa's nine provinces." }, { status: 400 });

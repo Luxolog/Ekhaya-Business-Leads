@@ -2,58 +2,68 @@
 
 A South African freemium business-lead marketplace built with Next.js, TypeScript and Supabase.
 
-## Customer model
+## Approved customer plans
 
-- Open customer self-registration with email verification
-- Five free lead credits for each eligible new customer account
-- Paid monthly plans proposed at 10 leads for R99, 30 leads for R249 and 50 leads for R399
-- Customers can start free and upgrade as their needs grow
-- Free credits are entitlements, not a promise that five leads are immediately available
-- Every lead must pass provenance, lawful-basis, purpose, verification, approval and suppression checks before disclosure
+| Plan | Price | Lead allowance |
+| --- | ---: | ---: |
+| Free | R0 once-off | 5 welcome leads once per eligible customer |
+| Starter | R89/month | 15 leads per billing month |
+| Growth | R149/month | 30 leads per billing month |
+| Business | R199/month | 50 leads per billing month |
 
-## Internal roles
+The five free welcome leads are a once-off entitlement, not a recurring monthly allowance. Paid allowances must only become available after verified payment approval and must be enforced server-side. Customers must never be able to set their own plan, price, credits, role or payment state.
 
-- Customer: self-registers; cannot choose or assign a staff role
-- Lead Researcher: owner/admin provisioned
-- Administrator: owner provisioned
-- Owner: full platform control
+## Customer and staff access
+
+- Customers may register themselves and must verify their email.
+- Customers cannot choose or assign staff roles.
+- Lead Researchers are created or authorised by the owner/authorised administrator.
+- Administrators are provisioned by the owner.
+- Owner access is restricted to the designated owner account.
+- Every privileged route and database operation must enforce authorisation on the server and through database policies.
 
 ## Product scope
 
-- Public marketing site and plan catalogue
-- Customer accounts, entitlements, orders and purchased-lead access
+- Public marketing site and approved plan catalogue
+- Customer accounts, entitlements, payment requests and purchased-lead access
 - Lead researcher workspace for sourcing and verification
 - Owner / administrator workspace for approvals, staff and operations
-- Lead lifecycle: collected → verified → owner approved → published → purchased / delivered
-- POPIA-aware data governance, audit trails, suppression and consent records
+- Manual EFT payment review for the initial MVP
+- Private proof-of-payment storage
+- Lead lifecycle: collected → verified → owner approved → published → allocated
+- POPIA-aware data governance, provenance, lawful-basis and purpose records, suppression, audit trails and account controls
 
-## Initial commercial assumptions
+## Responsible lead eligibility
 
-- Free: 5 lead credits
-- Starter: 10 leads — R99/month
-- Growth: 30 leads — R249/month
-- Business: 50 leads — R399/month
-- Version 1 payment handling is planned as manual EFT review; no payment gateway or recurring billing integration is implemented.
+Public availability of business information does not automatically authorise its collection, resale or use for direct marketing. Each lead must have documented provenance, a recorded lawful basis and permitted purpose, verification evidence, owner approval and suppression/opt-out checks before disclosure. Only the minimum necessary information may be exposed to the customer for the approved purpose. Free or paid credits never bypass these controls.
 
-All paid prices and plan rules remain proposed and require final approval before launch.
-
-## Technical direction
+## Technical direction and boundaries
 
 - Next.js App Router + TypeScript
-- Supabase PostgreSQL and Auth
-- Vercel deployment (not configured)
-- Proposed host: leads.ekhayatech.co.za (DNS not configured)
+- Supabase PostgreSQL, Auth and private Storage (dedicated Business Leads project required)
+- Vercel deployment is not authorised or configured
+- No production database connection or migration application is authorised yet
+- Keep this product's database separate from Ekhaya Hub and Ekhaya Price Checker. Do not modify either product's schema, authentication, storage, deployment or production configuration.
+- Do not add paid services or create infrastructure without explicit approval.
 
-## Security boundaries
+## Repository security
 
-- Never commit credentials, API keys, service-role keys, customer data or real lead records.
-- Do not assume publicly accessible business information may automatically be resold or used for direct marketing.
-- Record provenance, lawful basis, permitted purpose, verification evidence and opt-out / suppression status.
-- Restrict purchased lead records to the purchasing customer and authorised staff.
-- Keep this product's database separate from Ekhaya Hub. No Hub schema, authentication, storage or production configuration is to be modified.
+The repository is currently public. Never commit credentials, API keys, service-role keys, customer information, payment evidence or real lead records. Change repository visibility to Private before adding sensitive operational material or connecting production services. Use placeholders only in example configuration.
 
-> Repository visibility is currently public. Keep all commits free of secrets and personal or customer data. Change visibility to Private before adding sensitive project material or connecting production services.
+## Verified implementation status
 
-## Build status
+The public landing page, approved plan data, customer registration and login interfaces, customer dashboard scaffold, researcher demonstration page, owner preview and Supabase client helpers exist on the foundation branch.
 
-The public landing page, plan catalogue, customer registration UI and draft freemium entitlement migration are committed on the foundation branch. The application is not yet connected to Supabase. The migrations are unreviewed drafts and have not been applied. Customer dashboards, secure lead allocation, paid subscription activation, payment processing, protected routes, automated tests, deployment, domain and email are not configured.
+The current customer dashboard calls database RPC functions for free and subscription lead claims, but the corresponding SQL definitions and their security have not yet been verified. The owner and researcher pages are explicitly previews and are not protected operational workspaces. Supabase is not connected; payment review, private proof-of-payment handling, secure role provisioning, complete server-side route protection and automated tests are not verified as implemented.
+
+The five migration files referenced in the development plan have not yet been located at the initially checked `supabase/migrations/0001_*.sql` paths. Do not assume they are absent or recreate them until the repository's actual file paths and contents have been confirmed. No migrations have been applied to a database.
+
+## Local verification
+
+Install dependencies with `npm install`, then run:
+
+- `npm run lint`
+- `npm run typecheck`
+- `npm run build`
+
+These commands have not been reported as passing unless run in a configured local environment.

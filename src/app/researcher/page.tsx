@@ -7,6 +7,8 @@ type SearchParams = Promise<{ result?: string }>;
 
 const messages: Record<string, string> = {
   "lead-created": "Lead saved as a collected draft. It is not published or available for purchase.",
+  "possible-duplicate": "A possible duplicate was found. No new record was created; ask an administrator to review the existing record.",
+  "suppressed-match": "This business matches a suppression entry. No record was created.",
   "missing-required": "Trading name, source reference, lawful basis and permitted purpose are required.",
   "invalid-website": "Website addresses must begin with https://.",
   "invalid-source": "Source URLs must begin with https://.",
@@ -25,7 +27,7 @@ export default async function ResearcherPage({ searchParams }: { searchParams: S
 
   const [{ data: leads, error: leadsError }, { data: categories }, { data: provinces }] = await Promise.all([
     supabase.from("leads")
-      .select("id,status,source_reference,source_url,lawful_basis,permitted_purpose,last_verified_at,created_at,businesses(trading_name,locality,province_code,categories(name))")
+      .select("id,status,source_reference,source_url,lawful_basis,permitted_purpose,last_verified_at,quality_score,quality_flags,quality_checked_at,created_at,businesses(trading_name,locality,province_code,categories(name))")
       .order("created_at", { ascending: false }).limit(100),
     supabase.from("categories").select("id,name").eq("active", true).order("name"),
     supabase.from("provinces").select("code,name").order("name"),
@@ -103,6 +105,7 @@ export default async function ResearcherPage({ searchParams }: { searchParams: S
                 <span className="status">{lead.status}</span>
               </div>
               <p className="muted">{business?.locality ?? "Locality not recorded"} · {business?.province_code ?? "Province not recorded"} · {lead.source_reference}</p>
+              <p className="muted">Quality: {lead.quality_score}/100 · Flags: {lead.quality_flags?.length ? lead.quality_flags.join(", ") : "None"} · Checked: {lead.quality_checked_at ? new Date(lead.quality_checked_at).toLocaleDateString("en-ZA") : "Not checked"}</p>
               <p className="muted">Lawful basis: {lead.lawful_basis ? "Recorded" : "Missing"} · Purpose: {lead.permitted_purpose ? "Recorded" : "Missing"} · Last verified: {lead.last_verified_at ? new Date(lead.last_verified_at).toLocaleDateString("en-ZA") : "Not verified"}</p>
               {lead.status === "collected" && <form action={verifyResearchLeadAction} style={{ display: "grid", gap: 9, marginTop: 10 }}>
                 <input type="hidden" name="lead_id" value={lead.id} />

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAppRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { manageStaffAction, reviewEftAction } from "./actions";
+import { manageStaffAction, openPaymentProofAction, reviewEftAction } from "./actions";
 
 type SearchParams = Promise<{ result?: string }>;
 
@@ -12,6 +12,8 @@ const resultMessages: Record<string, string> = {
   "staff-updated": "Staff account updated.",
   "staff-update-failed": "Staff account could not be updated. Check the account and try again.",
   "invalid-staff-details": "Enter a valid user UUID, role and account status.",
+  "proof-not-found": "No proof file is attached to this payment.",
+  "proof-unavailable": "The private proof file could not be opened. Check storage permissions.",
 };
 
 function money(cents: number, currency: string) {
@@ -74,7 +76,8 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
                   <p>Customer: <strong>{customerNames.get(payment.customer_id) ?? "Customer"}</strong></p>
                   <p>Payment reference: <strong>{payment.payment_reference}</strong></p>
                   <p>Bank reference: {payment.customer_bank_reference || "Not supplied"}</p>
-                  <p className="muted">Private proof path: {payment.proof_storage_path ? "Uploaded (private storage)" : "Not supplied"}. This page does not generate a public file link.</p>
+                  <p className="muted">Private proof: {payment.proof_storage_path ? "Uploaded" : "Not supplied"}. Access is owner-only through a 60-second signed link.</p>
+                  {payment.proof_storage_path && <form action={openPaymentProofAction}><input type="hidden" name="payment_id" value={payment.id} /><button className="button secondary" type="submit">Open private proof (60 seconds)</button></form> }
                   <form action={reviewEftAction} style={{ display: "grid", gap: 10, marginTop: 12 }}>
                     <input type="hidden" name="payment_id" value={payment.id} />
                     <label htmlFor={`note-${payment.id}`}>Review note (optional)</label>

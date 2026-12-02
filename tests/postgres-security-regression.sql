@@ -63,6 +63,38 @@ select set_config('request.jwt.claim.role','service_role',false);
 select public.bootstrap_first_owner('20000000-0000-4000-8000-000000000001');
 reset role;
 
+
+-- Customer allocation history is persistent and strictly scoped to the signed-in customer.
+reset role;
+update public.businesses set record_status='active' where id=(select business_id from public.leads where source_reference='synthetic-ci-source');
+update public.leads set status='published',approved_by='20000000-0000-4000-8000-000000000001',
+  approved_at=now(),published_at=now(),marketing_permission='permitted',personal_information_present=false,
+  quality_score=80,last_verified_at=now()
+where source_reference='synthetic-ci-source';
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+select * from public.claim_free_business_leads(1);
+do $
+begin
+  if (select count(*) from public.get_my_allocated_business_leads()) <> 1 then
+    raise exception 'Customer allocation history did not return the customer own allocated lead';
+  end if;
+end $;
+reset role;
+
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+do $
+begin
+  if (select count(*) from public.get_my_allocated_business_leads()) <> 0 then
+    raise exception 'RLS regression: customer can see another customer allocation history';
+  end if;
+end $;
+reset role;
+
 -- The owner may manage staff, but cannot assign a second owner through this RPC.
 set role authenticated;
 select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);

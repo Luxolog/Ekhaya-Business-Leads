@@ -31,6 +31,7 @@ The five free leads and paid monthly credits are usage entitlements, not automat
 7. `0007_owner_staff_provisioning.sql`
 8. `0008_private_payment_proofs.sql`
 9. `0009_owner_lead_review_publication.sql`
+10. `0010_duplicate_quality_suppression.sql`
 
 These migrations are drafts and have **not** been applied to any Supabase project. Review and test all SQL before use.
 
@@ -69,7 +70,8 @@ These migrations are drafts and have **not** been applied to any Supabase projec
 ## Remaining security and product work
 
 - Migration 0009 adds owner/admin-only database review and publication RPCs, explicit marketing-permission confirmation, reject and return-for-correction decisions, and audit records. The owner dashboard exposes the verified/approved queue and separate publication action. These are draft code changes only; the migration has not been applied or live-tested.
-- Remaining owner modules include POPIA requests, suppression management and audit review.
+- Migration 0010 adds atomic duplicate matching (business email, phone, website domain, and trading name + locality + province), suppression checks during capture, quality scores/flags and an owner-only suppression form. Email, phone and domain identifiers are stored as one-way hashes in the suppression register. Existing matching leads are marked suppressed; future capture matches are blocked. The approval quality gate is 60/100; its NOT VALID constraint allows existing records to be reviewed and rescored before constraint validation. Suppression cannot recall information already previously disclosed to a customer.
+- Remaining owner modules include formal POPIA request handling and broader audit-log review.
 - Test secure EFT proof upload UI, private bucket policies and authorised signed downloads against the dedicated project.
 - Add automated subscription expiry/renewal handling if required; this is not automatic recurring billing.
 - Add automated RLS and RPC tests for anonymous users, unverified users, customer A, customer B, researcher, administrator and owner.

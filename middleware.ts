@@ -49,7 +49,7 @@ export async function middleware(request: NextRequest) {
     profileError ||
     !profile ||
     profile.account_status !== "active" ||
-    !route.roles.includes(profile.role as (typeof route.roles)[number])
+    !route.roles.some((role) => role === profile.role)
   ) {
     return NextResponse.redirect(new URL("/unauthorized", request.url));
   }

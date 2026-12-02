@@ -6,18 +6,19 @@ This repository contains draft migrations and Supabase client helpers. No Supaba
 
 Ekhaya Business Leads is a self-service freemium marketplace:
 
-- Customers can register themselves and must verify their email.
+- Customers may register themselves and must verify their email.
 - Migration 0002 provisions a customer profile and five free lead credits after an auth user is created.
 - Customers can request a monthly Starter (R89 / 15 leads), Growth (R149 / 30 leads) or Business (R199 / 50 leads) subscription from the billing page.
 - Migration 0004 creates a server-priced EFT payment request. Customers cannot set prices or mark payments as paid.
-- An active owner/admin must review a submitted EFT through the `review_subscription_eft` RPC. Only an approved payment activates the subscription and creates the monthly lead entitlement.
+- An active owner/admin reviews a submitted EFT through the `review_subscription_eft` RPC. Only an approved payment activates the subscription and creates the monthly lead entitlement.
 - Migration 0005 adds atomic allocation against paid monthly credits.
 - Migration 0006 restricts researcher-created leads to collected drafts, disables direct customer inserts into legacy order tables pending trusted checkout, and hardens RLS helper function search paths.
-- Migration 0007 adds a one-time service-role-only first-owner bootstrap and an owner-only staff-account management RPC. It cannot promote a public registrant to owner. The first owner must be an existing, verified account selected by the trusted operator using its auth user UUID.
+- Migration 0007 adds a one-time service-role-only first-owner bootstrap and an owner-only staff-account management RPC.
 - Middleware and server layouts check the authenticated user's active profile role for owner, researcher, customer and billing areas.
+- The owner dashboard queries summary counts, submitted EFTs and staff profiles. Its server actions re-check the owner role and call the EFT-review and staff-management RPCs. The database remains the final authority for each decision.
 - This is a manual EFT foundation, not automatic recurring billing. No payment gateway, card debit or scheduled collection is configured.
 
-The five free leads and paid monthly credits are usage entitlements, not automatic disclosure of records. Every lead must still be verified, approved, available and lawful to provide. Allocation consumes credits atomically before business details are returned.
+The five free leads and paid monthly credits are usage entitlements, not automatic disclosure of records. Every lead must still be verified, approved, available and lawful to provide.
 
 ## Draft migration order
 
@@ -36,11 +37,16 @@ These migrations are drafts and have **not** been applied to any Supabase projec
 1. Create and verify the intended owner account through the normal customer registration flow only after the dedicated project is ready.
 2. Record the verified account's Auth user UUID from the trusted Supabase dashboard.
 3. After all migrations are reviewed and applied to the dedicated Business Leads database, invoke `bootstrap_first_owner(p_user_id)` once from a trusted service-role context. Never expose the service-role key in browser code, a public endpoint or a `NEXT_PUBLIC_` variable.
-4. The bootstrap function serializes concurrent attempts and refuses to run if an owner already exists.
-5. The active owner may then call `manage_staff_account(p_user_id, p_role, p_account_status)` for existing profiles, assigning only `admin` or `researcher` and an allowed account status. Every change is written to the audit log.
-6. Test role assignment, suspension, denial of self-change, denial of customer role escalation and unauthorised RPC calls before using real staff accounts.
+4. The active owner may call `manage_staff_account(p_user_id, p_role, p_account_status)` for existing profiles, assigning only `admin` or `researcher` and an allowed account status.
+5. Test role assignment, suspension, denial of self-change, denial of customer role escalation and unauthorised RPC calls before using real staff accounts.
 
-Do not send credentials, service-role keys or private user data through chat or commit them to this public repository.
+## Owner dashboard and EFT review
+
+- The owner page reads lead/customer/payment counts, up to 50 submitted EFT records and up to 100 staff profiles.
+- EFT approval/rejection is performed by a server action that checks the owner role again and calls `review_subscription_eft`. The SQL function re-checks the caller's active owner/admin role and the payment's submitted state.
+- Staff changes are performed by a server action that checks the owner role and calls `manage_staff_account`; the SQL function checks the caller, target and allowed role/status values and writes an audit record.
+- The page shows whether a proof path exists, but does not expose a public URL or download. Secure private bucket setup and a signed-download workflow remain outstanding.
+- A submitted proof image is not proof that funds cleared. Reconcile the EFT in the verified business bank account before approval.
 
 ## Required before enabling registration or billing
 
@@ -49,27 +55,18 @@ Do not send credentials, service-role keys or private user data through chat or 
 3. Apply migrations only to the dedicated project after review.
 4. Enable email confirmation in Supabase Auth and configure the correct site URL and redirect URLs.
 5. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in local development and the relevant hosting environment.
-6. Never put a service-role key in browser code or a `NEXT_PUBLIC` variable.
+6. Never put a service-role key in browser code or a `NEXT_PUBLIC_` variable.
 7. Test duplicate signups, unverified email, confirmed signup, profile creation, one-time free entitlement, suspended accounts and repeated free-credit claims.
-8. Configure a verified business bank account and publish payment instructions only after ownership and details are confirmed. Do not ask customers to pay to unverified details.
+8. Configure a verified business bank account and publish payment instructions only after ownership and details are confirmed.
 9. Configure a private storage bucket and customer-scoped upload policies before enabling proof-of-payment upload.
-10. Add an administrator billing review interface that invokes `review_subscription_eft`; do not expose payment approval to customers.
-11. Test successful/rejected EFT, duplicate payment requests, plan changes, period boundaries, exhausted credits and renewal behaviour.
-12. Configure the public site URL and email confirmation templates before opening customer registration.
+10. Test successful/rejected EFT, duplicate payment requests, plan changes, period boundaries, exhausted credits and renewal behaviour.
+11. Configure the public site URL and email confirmation templates before opening customer registration.
 
 ## Remaining security and product work
 
-- Build operational owner/admin and researcher workspaces; current pages are previews.
-- Implement secure EFT proof upload UI and private bucket policies.
-- Add the administrator payment-review interface and audit-friendly review workflow.
+- Build the operational researcher workspace and remaining owner modules for lead approvals, POPIA requests, suppression and audit review.
+- Implement secure EFT proof upload UI, private bucket policies and authorised signed downloads.
 - Add automated subscription expiry/renewal handling if required; this is not automatic recurring billing.
 - Add automated RLS and RPC tests for anonymous users, unverified users, customer A, customer B, researcher, administrator and owner.
-- Validate that only approved, current, non-personal business records with an explicit permitted marketing purpose can be allocated. POPIA and direct-marketing compliance require legal review.
-- Add retention, correction, deletion, objection and suppression procedures aligned to the organisation's POPIA obligations.
 - Run `npm run lint`, `npm run typecheck` and `npm run build` in a local checkout. They have not yet been run in this work session.
-
-## Current implementation status
-
-The customer registration and login pages are present. The customer workspace calls `claim_free_business_leads` and `claim_subscription_business_leads`. The billing page calls `create_subscription_payment_request`. Paid access is activated by the admin-only `review_subscription_eft` RPC.
-
-No Supabase project, deployment, email service, payment provider or domain has been configured. Do not put real leads, customer data or secrets into this preview.
+- No Supabase project, deployment, email service, payment provider or domain has been configured. Do not put real leads, customer data or secrets into this preview.

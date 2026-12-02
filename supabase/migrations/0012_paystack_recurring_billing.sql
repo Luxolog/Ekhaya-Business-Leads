@@ -138,7 +138,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_payment public.subscription_payments%rowtype;
   v_plan public.subscription_plans%rowtype;
@@ -194,7 +194,7 @@ begin
       'reference',p_gateway_reference,'transaction_id',p_gateway_transaction_id,
       'plan_code',v_plan.plan_code,'period_end',v_end));
 end;
-$;
+$$;
 
 -- Idempotent renewal handler. A renewal only extends access after a verified
 -- successful Paystack transaction for the exact plan amount and ZAR currency.
@@ -210,7 +210,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   v_subscription public.customer_subscriptions%rowtype;
   v_plan public.subscription_plans%rowtype;
@@ -270,7 +270,7 @@ begin
       'reference',p_gateway_reference,'transaction_id',p_gateway_transaction_id,
       'plan_code',v_plan.plan_code,'period_end',v_end));
 end;
-$;
+$$;
 
 revoke all on function public.apply_paystack_subscription_payment(uuid,text,text,jsonb) from public,anon,authenticated;
 revoke all on function public.apply_paystack_subscription_renewal(text,text,text,integer,text,jsonb) from public,anon,authenticated;

@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   });
 
   const eventType = String(event?.event ?? "unknown");
-  const eventId = String(event?.data?.id ?? event?.data?.reference ?? event?.data?.subscription_code ?? event?.data?.subscription?.subscription_code ?? (event?.data?.customer?.email ? `${eventType}:${event.data.customer.email}` : ""));
+  const eventId = `${eventType}:${String(event?.data?.id ?? event?.data?.reference ?? event?.data?.subscription_code ?? event?.data?.subscription?.subscription_code ?? event?.data?.customer?.email ?? "unknown")}`;
   if (!eventId) return NextResponse.json({ received: true });
 
   const { error: insertError } = await admin.from("payment_provider_events").insert({

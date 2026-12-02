@@ -33,7 +33,8 @@ declare
   v_category uuid;
   v_first jsonb;
   v_second jsonb;
-  v_count integer;
+  v_lead_count integer;
+  v_business_count integer;
 begin
   select id into v_category from public.categories where name='CI Test Category';
   v_first := public.create_research_business_lead(
@@ -59,13 +60,19 @@ begin
     raise exception 'Duplicate capture integration test: repeat submission was not blocked: %',v_second;
   end if;
 
-  select count(*) into v_count
+  select count(*) into v_lead_count
   from public.leads l
-  join public.businesses b on b.id=l.business_id
+  where l.source_reference='synthetic-duplicate-test'
+    and l.assigned_researcher=auth.uid();
+
+  select count(*) into v_business_count
+  from public.businesses b
   where b.trading_name='Synthetic Duplicate Guard Ltd'
     and b.general_business_email='contact@duplicate-guard.example.test';
-  if v_count <> 1 then
-    raise exception 'Duplicate capture integration test: expected one lead, found %',v_count;
+
+  if v_lead_count <> 1 or v_business_count <> 1 then
+    raise exception 'Capture visibility diagnostic: researcher sees % matching lead row(s) and % matching business row(s); expected one of each',
+      v_lead_count,v_business_count;
   end if;
 end $dupe$;
 reset role;

@@ -54,7 +54,13 @@ begin
   exception when insufficient_privilege then
     null;
   end;
-end $$;
+end $;
+reset role;
+
+-- Trusted service role establishes the first owner before owner-only tests.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+select public.bootstrap_first_owner('20000000-0000-4000-8000-000000000001');
 reset role;
 
 -- The owner may manage staff, but cannot assign a second owner through this RPC.

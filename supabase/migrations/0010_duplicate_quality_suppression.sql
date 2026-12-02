@@ -22,7 +22,7 @@ language sql
 immutable
 security definer
 set search_path = extensions, public, pg_temp
-as $
+as $$
   select encode(
     digest(
       convert_to(

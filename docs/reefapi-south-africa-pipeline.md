@@ -18,7 +18,7 @@ Ekhaya Business Leads is a South African prospecting product of Ekhaya Technolog
 - Maximum 20 candidates per request.
 - Contact-page crawling disabled by default.
 - Authenticated owner/admin/researcher-only discovery endpoint.
-- Feature flag REEFAPI_DISCOVERY_ENABLED=true.
+- Feature flag REEFAPI_DISCOVERY_ENABLED (default false; owner-controlled).
 - Provider credits and completeness metadata returned for monitoring.
 - Results labelled candidate_unverified and paidLeadEligible=false.
 - Optional, manually selected Bing Maps and Apple Maps cross-checking. Name plus an independently matching phone, website or location is required before a source is counted as corroboration; matches still do not make a lead verified.

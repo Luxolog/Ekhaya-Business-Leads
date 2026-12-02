@@ -82,5 +82,6 @@ See docs/reefapi-south-africa-pipeline.md for source strategy, provider costs, v
 Additional server environment:
 - REEFAPI_KEY — server-side ReefAPI secret; never expose it to the browser.
 - REEFAPI_DISCOVERY_ENABLED=false — keep disabled until a controlled pilot is approved.
+- REEFAPI_MULTISOURCE_ENABLED=false — separate opt-in for additional Bing/Apple API credit usage.
 
 The ReefAPI feature must not be enabled until the repository and deployment secrets are secured, server-side configuration is completed, and authorization/cost controls have been tested.

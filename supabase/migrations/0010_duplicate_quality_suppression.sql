@@ -130,7 +130,7 @@ begin
       and (
         (v_email is not null and lower(trim(coalesce(b.general_business_email,''))) = v_email)
         or (v_phone is not null and regexp_replace(coalesce(b.general_business_phone,''),'[^0-9]','','g') = v_phone)
-      and lower(split_part(split_part(split_part(regexp_replace(coalesce(b.website_url,''),'^https?://','','i'), '/', 1), '?', 1), '#', 1)) = v_value
+        or (v_domain is not null and lower(split_part(split_part(split_part(regexp_replace(coalesce(b.website_url,''),'^https?://','','i'), '/', 1), '?', 1), '#', 1)) = v_domain)
         or (lower(trim(b.trading_name)) = lower(v_name)
           and coalesce(lower(trim(b.locality)),'') = coalesce(v_locality,'')
           and coalesce(upper(trim(b.province_code)),'') = coalesce(v_province,''))

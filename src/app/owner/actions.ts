@@ -54,6 +54,49 @@ export async function manageStaffAction(formData: FormData) {
   redirect("/owner?result=staff-updated");
 }
 
+export async function reviewBusinessLeadAction(formData: FormData) {
+  await requireAppRole(["owner", "admin"]);
+  const leadId = String(formData.get("lead_id") ?? "").trim();
+  const decision = String(formData.get("decision") ?? "");
+  const note = String(formData.get("review_note") ?? "").trim().slice(0, 1000);
+  const marketingConfirmed = formData.get("marketing_permission_confirmed") === "on";
+
+  if (!isUuid(leadId) || !["approve", "reject", "return"].includes(decision)) {
+    redirect("/owner?result=invalid-lead-review");
+  }
+  if (decision === "approve" && !marketingConfirmed) {
+    redirect("/owner?result=marketing-confirmation-required");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("owner_review_business_lead", {
+    p_lead_id: leadId,
+    p_decision: decision,
+    p_review_note: note || null,
+    p_marketing_permission_confirmed: marketingConfirmed,
+  });
+  if (error) redirect("/owner?result=lead-review-failed");
+  revalidatePath("/owner");
+  revalidatePath("/researcher");
+  redirect("/owner?result=lead-reviewed");
+}
+
+export async function publishBusinessLeadAction(formData: FormData) {
+  await requireAppRole(["owner", "admin"]);
+  const leadId = String(formData.get("lead_id") ?? "").trim();
+  const note = String(formData.get("review_note") ?? "").trim().slice(0, 1000);
+  if (!isUuid(leadId)) redirect("/owner?result=invalid-lead-review");
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("owner_publish_business_lead", {
+    p_lead_id: leadId,
+    p_review_note: note || null,
+  });
+  if (error) redirect("/owner?result=lead-publish-failed");
+  revalidatePath("/owner");
+  redirect("/owner?result=lead-published");
+}
+
 export async function openPaymentProofAction(formData: FormData) {
   await requireAppRole(["owner"]);
   const paymentId = String(formData.get("payment_id") ?? "").trim();

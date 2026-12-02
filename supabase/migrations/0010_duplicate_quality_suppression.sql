@@ -30,6 +30,14 @@ as $$
         case lower(trim(coalesce(p_kind,'')))
           when 'phone' then regexp_replace(coalesce(p_value,''),'[^0-9]','','g')
           when 'domain' then lower(split_part(split_part(split_part(regexp_replace(trim(coalesce(p_value,'')),'^https?://','','i'), '/', 1), '?', 1), '#', 1))
+          else lower(trim(coalesce(p_value,'')))
+        end,
+        'UTF8'
+      ),
+      'sha256'
+    ),
+    'hex'
+  )
 $$;
 
 revoke all on function public.business_suppression_hash(text,text) from public, anon, authenticated;
@@ -91,7 +99,6 @@ begin
   end if;
 
   v_domain := case when p_website_url is null then null else lower(split_part(split_part(split_part(regexp_replace(p_website_url,'^https?://','','i'), '/', 1), '?', 1), '#', 1)) end;
-    else lower(regexp_replace(regexp_replace(p_website_url,'^https?://','', 'i'),'[/?#].*$','','i')) end;
 
   -- Serialise matching submissions to reduce concurrent duplicate creation.
   perform pg_advisory_xact_lock(hashtextextended(

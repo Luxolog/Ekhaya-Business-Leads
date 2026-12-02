@@ -20,16 +20,16 @@ The five free welcome leads are a once-off entitlement, not a recurring monthly 
 - The first owner is bootstrapped only by a trusted service-role operation against a verified existing user UUID.
 - The active owner can provision admin and researcher roles through the owner-only `manage_staff_account` database function.
 - Owner, researcher, customer and billing routes have middleware checks plus server-layout role checks. Suspended or closed profiles are denied.
-- These controls are a foundation; they still require local build and database/RLS tests before use with real accounts.
+- Owner dashboard server actions re-check the owner role and invoke database RPCs for EFT review and staff changes; database permissions remain authoritative.
 
 ## Product scope
 
 - Public marketing site and approved plan catalogue
 - Customer accounts, entitlements, payment requests and purchased-lead access
 - Lead researcher workspace for sourcing and verification
-- Owner / administrator workspace for approvals, staff and operations
+- Owner dashboard with lead/customer/payment summary, submitted EFT review and staff access management
 - Manual EFT payment review for the initial MVP
-- Private proof-of-payment storage
+- Private proof-of-payment storage (upload UI and bucket policies remain outstanding)
 - Lead lifecycle: collected → verified → owner approved → published → allocated
 - POPIA-aware data governance, provenance, lawful-basis and purpose records, suppression, audit trails and account controls
 
@@ -52,11 +52,13 @@ The repository is currently public. Never commit credentials, API keys, service-
 
 ## Verified implementation status
 
-The public landing page, approved plan data, customer registration and login interfaces, customer dashboard scaffold, researcher demonstration page, owner preview and Supabase client helpers exist on the foundation branch.
+The public landing page, approved plan data, customer registration and login interfaces, customer dashboard scaffold, researcher demonstration page, Supabase client helpers and owner dashboard are present on the foundation branch.
 
-Seven draft database migrations are present under `supabase/migrations/`. They cover the schema, customer entitlements, free and paid lead allocation, manual EFT billing, security hardening, controlled first-owner bootstrap and owner-only staff provisioning. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database.
+The owner dashboard reads summary counts, lists submitted subscription EFTs and existing staff profiles, and provides server actions for EFT approval/rejection and staff role/status changes. Each action re-checks the owner role and delegates the final decision to a database RPC. It displays only whether a proof file exists and its private storage path; it does not create a public proof URL. The dashboard has not been run against a connected database.
 
-Route protection now includes a Next.js middleware role check and server-side layouts for owner, researcher, customer and billing areas. The owner and researcher pages themselves are still previews, not operational dashboards. The owner bootstrap operation and staff-management RPC have not been run. Supabase is not connected; payment review UI, private proof-of-payment handling, local build verification and automated tests remain outstanding.
+Seven draft database migrations are present under `supabase/migrations/`. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database. Route protection includes middleware role checks and server-side layouts for owner, researcher, customer and billing areas.
+
+Supabase is not connected. Private proof-of-payment upload UI and storage policies, local lint/typecheck/build verification, automated database tests and end-to-end tests remain outstanding. Owner and researcher dashboards require a dedicated database and tested policies before operational use.
 
 ## Local verification
 

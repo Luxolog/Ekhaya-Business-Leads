@@ -34,16 +34,23 @@ export default function CustomerPage() {
       window.location.assign("/login");
       return;
     }
-    const {data,error}=await supabase
-      .from("customer_entitlements")
-      .select("lead_limit,leads_used,status,entitlement_type,plan_code,period_end")
-      .eq("customer_id",user.id)
-      .eq("entitlement_type","subscription")
-      .eq("status","active")
-      .gt("period_end",new Date().toISOString())
-      .maybeSingle();
-    if(error) throw error;
-    if(data) { setEntitlement(data as Entitlement); return; }
+    const [subscription, allocationHistory] = await Promise.all([
+      supabase
+        .from("customer_entitlements")
+        .select("lead_limit,leads_used,status,entitlement_type,plan_code,period_end")
+        .eq("customer_id",user.id)
+        .eq("entitlement_type","subscription")
+        .eq("status","active")
+        .gt("period_end",new Date().toISOString())
+        .order("period_end",{ascending:false})
+        .limit(1)
+        .maybeSingle(),
+      supabase.rpc("get_my_allocated_business_leads"),
+    ]);
+    if(subscription.error) throw subscription.error;
+    if(allocationHistory.error) throw allocationHistory.error;
+    setLeads((allocationHistory.data ?? []) as ClaimedLead[]);
+    if(subscription.data) { setEntitlement(subscription.data as Entitlement); return; }
     const free=await supabase
       .from("customer_entitlements")
       .select("lead_limit,leads_used,status,entitlement_type,plan_code,period_end")
@@ -107,7 +114,7 @@ export default function CustomerPage() {
         {message&&<p className="notice" role="status">{message}</p>}
         <section className="content-card">
           <h2>Your allocated leads</h2>
-          {leads.length===0?<p className="muted">No free leads claimed in this session yet. Allocated records will appear here.</p>:<div style={{display:"grid",gap:14,marginTop:16}}>{leads.map(lead=><article key={lead.allocation_id} style={{border:"1px solid #e2e8e2",borderRadius:10,padding:16}}>
+          {leads.length===0?<p className="muted">No leads have been allocated to your account yet. Eligible allocations will appear here.</p>:<div style={{display:"grid",gap:14,marginTop:16}}>{leads.map(lead=><article key={lead.allocation_id} style={{border:"1px solid #e2e8e2",borderRadius:10,padding:16}}>
             <strong>{lead.business_name}</strong>
             <p className="muted" style={{margin:"6px 0"}}>{[lead.category_name,lead.locality,lead.province_name].filter(Boolean).join(" · ")||"Business details"}</p>
             {lead.website_url&&<p><a href={lead.website_url} target="_blank" rel="noreferrer">{lead.website_url}</a></p>}

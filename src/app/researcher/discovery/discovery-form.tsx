@@ -17,7 +17,7 @@ type Candidate = {
 };
 type DiscoveryResponse = {
   candidates: Candidate[];
-  provider: { chargedCredits: number | null; completenessPct: number | null; fetchedAt: string | null };
+  provider: { sources?: string[]; chargedCredits: number | null; completenessPct: number | null; fetchedAt: string | null };
   notice: string;
   error?: string;
 };

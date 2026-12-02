@@ -29,7 +29,7 @@ The five free welcome leads are a once-off entitlement, not a recurring monthly 
 - Lead researcher workspace for sourcing and verification
 - Owner dashboard with lead/customer/payment summary, submitted EFT review and staff access management
 - Manual EFT payment review for the initial MVP
-- Private proof-of-payment storage (upload UI and bucket policies remain outstanding)
+- Private proof-of-payment uploads with customer/payment-scoped Storage policies, file type/size limits and owner-only short-lived signed access
 - Lead lifecycle: collected → verified → owner approved → published → allocated
 - POPIA-aware data governance, provenance, lawful-basis and purpose records, suppression, audit trails and account controls
 
@@ -56,9 +56,9 @@ The public landing page, approved plan data, customer registration and login int
 
 The owner dashboard reads summary counts, lists submitted subscription EFTs and existing staff profiles, and provides server actions for EFT approval/rejection and staff role/status changes. Each action re-checks the owner role and delegates the final decision to a database RPC. It displays only whether a proof file exists and its private storage path; it does not create a public proof URL. The dashboard has not been run against a connected database.
 
-Seven draft database migrations are present under `supabase/migrations/`. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database. Route protection includes middleware role checks and server-side layouts for owner, researcher, customer and billing areas.
+Eight draft database migrations are present under `supabase/migrations/`. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database. Migration 0008 creates a private proof bucket, customer/payment-folder upload and read policies, and hardens the EFT submission RPC to require an existing uploaded object. Route protection includes middleware role checks and server-side layouts for owner, researcher, customer and billing areas.
 
-Supabase is not connected. Private proof-of-payment upload UI and storage policies, local lint/typecheck/build verification, automated database tests and end-to-end tests remain outstanding. Owner and researcher dashboards require a dedicated database and tested policies before operational use.
+Supabase is not connected. Private proof uploads and owner-only signed access are implemented in code but remain untested against Supabase. Local lint/typecheck/build verification, automated database tests and end-to-end tests remain outstanding. Owner and researcher dashboards require a dedicated database and tested policies before operational use.
 
 ## Local verification
 

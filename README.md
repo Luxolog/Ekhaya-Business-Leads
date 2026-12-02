@@ -17,10 +17,10 @@ The five free welcome leads are a once-off entitlement, not a recurring monthly 
 
 - Customers may register themselves and must verify their email.
 - Customers cannot choose or assign staff roles.
-- Lead Researchers are created or authorised by the owner/authorised administrator.
-- Administrators are provisioned by the owner.
-- Owner access is restricted to the designated owner account.
-- Every privileged route and database operation must enforce authorisation on the server and through database policies.
+- The first owner is bootstrapped only by a trusted service-role operation against a verified existing user UUID.
+- The active owner can provision admin and researcher roles through the owner-only `manage_staff_account` database function.
+- Owner, researcher, customer and billing routes have middleware checks plus server-layout role checks. Suspended or closed profiles are denied.
+- These controls are a foundation; they still require local build and database/RLS tests before use with real accounts.
 
 ## Product scope
 
@@ -54,9 +54,9 @@ The repository is currently public. Never commit credentials, API keys, service-
 
 The public landing page, approved plan data, customer registration and login interfaces, customer dashboard scaffold, researcher demonstration page, owner preview and Supabase client helpers exist on the foundation branch.
 
-Five initial database migrations and a sixth security-hardening migration are present under `supabase/migrations/`. They define the draft schema, customer entitlements, free and paid lead allocation, manual EFT billing and additional policy hardening. These SQL files have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database.
+Seven draft database migrations are present under `supabase/migrations/`. They cover the schema, customer entitlements, free and paid lead allocation, manual EFT billing, security hardening, controlled first-owner bootstrap and owner-only staff provisioning. They have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database.
 
-The sixth migration restricts researcher-created leads to collected drafts, disables direct customer inserts into legacy order tables until trusted checkout exists, and hardens RLS helper function search paths. The owner and researcher pages remain previews, not protected operational workspaces. Supabase is not connected; payment review UI, private proof-of-payment handling, secure staff role provisioning, complete server-side route protection and automated tests remain outstanding.
+Route protection now includes a Next.js middleware role check and server-side layouts for owner, researcher, customer and billing areas. The owner and researcher pages themselves are still previews, not operational dashboards. The owner bootstrap operation and staff-management RPC have not been run. Supabase is not connected; payment review UI, private proof-of-payment handling, local build verification and automated tests remain outstanding.
 
 ## Local verification
 

@@ -194,7 +194,7 @@ language sql
 stable
 security definer
 set search_path = ''
-as $
+as $$
   select exists (
     select 1
     from public.order_leads ol
@@ -207,7 +207,7 @@ as $
       and l.status in ('published','purchased')
       and l.suppression_reason is null
   )
-$;
+$$;
 
 revoke all on function public.has_purchased_lead(uuid) from public, anon;
 grant execute on function public.has_purchased_lead(uuid) to authenticated;

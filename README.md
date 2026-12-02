@@ -28,9 +28,8 @@ The five free welcome leads are a once-off entitlement, not a recurring monthly 
 - Customer accounts, entitlements, payment requests and purchased-lead access
 - Researcher workspace for business capture, provenance, lawful-basis and purpose recording, and verification evidence
 - Owner dashboard with lead/customer/payment summary, verified-lead review, separate approval/publication controls, submitted EFT review and staff access management
-- Paystack-managed recurring monthly card subscriptions with signed webhooks and server-side transaction verification
-- iKhokha reserved for separately implemented one-off payments (not recurring debits)
-- Manual EFT review retained only as a separate fallback workflow
+- Manual EFT payment requests and owner review retained as the current payment workflow
+- Payment gateway integrations are paused and excluded from the active development scope
 - Private proof-of-payment uploads with customer/payment-scoped Storage policies, file type/size limits and owner-only short-lived signed access
 - Lead lifecycle: collected → verified → owner approved → published → allocated
 - POPIA-aware data governance, provenance, lawful-basis and purpose records, suppression, audit trails and account controls
@@ -54,15 +53,15 @@ The repository is currently public. Never commit credentials, API keys, service-
 
 ## Verified implementation status
 
-The foundation branch contains the public landing page, approved plan catalogue, customer registration and login, customer dashboard, researcher capture and verification workspace, owner review dashboard, Supabase client helpers and twelve database migrations.
+The foundation branch contains the public landing page, approved plan catalogue, customer registration and login, customer dashboard, researcher capture and verification workspace, owner review dashboard, Supabase client helpers and eleven database migrations.
 
-The owner dashboard supports lead approval and separate publication, suppression management, EFT review and staff provisioning. Migration 0012 and server routes add Paystack recurring checkout, signed webhook verification and idempotent activation/renewal functions. iKhokha remains designated for one-off payments; its separate order checkout is not yet implemented. Paystack plan codes and server secrets must be configured in the dedicated environment before checkout can run.
+The owner dashboard supports lead approval and separate publication, suppression management, EFT review and staff provisioning. Payment gateway integrations are paused. The active build retains the existing manual EFT request and review workflow; no Paystack or iKhokha gateway checkout is included.
 
 The latest GitHub Actions run on commit `0f86f0453d915baeb21caee24b0cea06f72d6aa1` passed both jobs: disposable PostgreSQL 17 migration/RLS integration tests and static security tests, lint, TypeScript checking and production build. The PostgreSQL harness bootstraps a Supabase-compatible test environment; it is not a live Supabase project and does not prove every Supabase Auth or Storage behaviour.
 
 The login flow routes active users according to their database role: owner to `/owner`, administrator/researcher to `/researcher`, and customer to `/customer`. It signs out users whose profile is missing or inactive. Route middleware and server layouts remain the enforcement boundary; this redirect is only navigation.
 
-No Supabase project is connected, no migrations have been applied to a hosted database, no Paystack test-mode transaction has been completed, no iKhokha one-off checkout has been implemented, and no production deployment has been authorised. End-to-end tests against a dedicated Supabase project remain required before accepting customers or payments.
+No Supabase project is connected, no migrations have been applied to a hosted database, no payment gateway checkout has been implemented, and no production deployment has been authorised. End-to-end tests against a dedicated Supabase project remain required before accepting customers or payments.
 
 ## Local verification
 

@@ -53,3 +53,27 @@ export async function manageStaffAction(formData: FormData) {
   revalidatePath("/owner");
   redirect("/owner?result=staff-updated");
 }
+
+export async function openPaymentProofAction(formData: FormData) {
+  await requireAppRole(["owner"]);
+  const paymentId = String(formData.get("payment_id") ?? "").trim();
+  if (!isUuid(paymentId)) redirect("/owner?result=invalid-payment-action");
+
+  const supabase = await createClient();
+  const { data: payment, error: paymentError } = await supabase
+    .from("subscription_payments")
+    .select("proof_storage_path")
+    .eq("id", paymentId)
+    .maybeSingle();
+
+  if (paymentError || !payment?.proof_storage_path) {
+    redirect("/owner?result=proof-not-found");
+  }
+
+  const { data, error } = await supabase.storage
+    .from("business-leads-payment-proofs")
+    .createSignedUrl(payment.proof_storage_path, 60);
+
+  if (error || !data?.signedUrl) redirect("/owner?result=proof-unavailable");
+  redirect(data.signedUrl);
+}

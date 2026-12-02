@@ -10,7 +10,7 @@ const provinces = [
 ] as const;
 
 type Candidate = {
-  businessName: string; category: string | null; address: string | null; city: string | null;
+  businessName: string; category: string | null; address: string | null; city: string | null; matchedSources?: string[]; corroboratedFields?: string[];
   province: string | null; phone: string | null; website: string | null; publicEmail: string | null;
   rating: number | null; operatingStatus: string; sourceObservedAt: string;
   discoveryStatus: string; paidLeadEligible: false;
@@ -26,6 +26,7 @@ export default function DiscoveryForm() {
   const [keyword, setKeyword] = useState("plumbers");
   const [city, setCity] = useState("Pretoria");
   const [province, setProvince] = useState<(typeof provinces)[number]>("Gauteng");
+  const [crossCheck, setCrossCheck] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<DiscoveryResponse | null>(null);
@@ -36,7 +37,7 @@ export default function DiscoveryForm() {
     try {
       const response = await fetch("/api/research/discover", {
         method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ keyword, city, province, maxResults: 20 }),
+        body: JSON.stringify({ keyword, city, province, maxResults: 20, crossCheck }),
       });
       const payload = await response.json() as DiscoveryResponse;
       if (!response.ok) throw new Error(payload.error || "Discovery request failed.");
@@ -63,6 +64,7 @@ export default function DiscoveryForm() {
               {provinces.map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
           </label>
+          <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={crossCheck} onChange={(e) => setCrossCheck(e.target.checked)} /> Cross-check with Bing and Apple Maps (additional credits)</label>
           <button className="button" type="submit" disabled={loading}>{loading ? "Searching…" : "Discover businesses"}</button>
         </form>
         {error && <p className="notice" role="alert">{error}</p>}
@@ -72,7 +74,7 @@ export default function DiscoveryForm() {
         <section className="content-card">
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
             <h2>Discovery candidates ({result.candidates.length})</h2>
-            <span className="muted">Completeness: {result.provider.completenessPct ?? "n/a"}%</span>
+            <span className="muted">Completeness: {result.provider.completenessPct ?? "n/a"}% · Sources: {(result.provider.sources || []).join(", ")}</span>
           </div>
           {!result.candidates.length ? <p className="muted">No matching candidates were returned for this search.</p> :
             <div style={{ display: "grid", gap: 14 }}>
@@ -86,7 +88,7 @@ export default function DiscoveryForm() {
                 <p style={{ margin: "6px 0" }}>Phone: {candidate.phone || "Not supplied"} · Website: {candidate.website || "Not supplied"}</p>
                 {candidate.publicEmail && <p style={{ margin: "6px 0" }}>Published email: {candidate.publicEmail}</p>}
                 <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Source status: {candidate.operatingStatus.replaceAll("_", " ")} · Observed: {new Date(candidate.sourceObservedAt).toLocaleString("en-ZA")}</p>
-                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Not eligible for paid allocation. Requires independent verification and owner approval.</p>
+                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Cross-source matches: {(candidate.matchedSources || ["Google Maps"]).join(", ")} · Corroborated fields: {(candidate.corroboratedFields || []).join(", ") || "None"}</p>\n                <p className="muted" style={{ margin: "6px 0", fontSize: 12 }}>Not eligible for paid allocation. Cross-source matches are not full verification; independent checks and owner approval remain required.</p>
               </article>)}
             </div>}
         </section>

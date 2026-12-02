@@ -1,5 +1,7 @@
  "use client";
 
+import type { FormEvent } from "react";
+
 import { useState } from "react";
 
 const provinces = [
@@ -28,7 +30,7 @@ export default function DiscoveryForm() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<DiscoveryResponse | null>(null);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true); setError(""); setResult(null);
     try {

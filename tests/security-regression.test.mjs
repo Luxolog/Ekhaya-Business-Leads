@@ -25,7 +25,7 @@ test("migration 0010 has a balanced transaction and function delimiters", () => 
 });
 
 test("duplicate detection compares email, normalised phone, domain and business locality", () => {
-  const start = quality.indexOf("select exists (", quality.indexOf("v_suppressed"));
+  const start = quality.indexOf("select exists (", quality.indexOf("into v_suppressed;"));
   const end = quality.indexOf(") into v_duplicate;", start);
   assert.ok(start >= 0 && end > start, "duplicate match query must exist");
   const block = quality.slice(start, end);

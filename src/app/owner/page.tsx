@@ -1,12 +1,18 @@
 import Link from "next/link";
 import { requireAppRole } from "@/lib/auth/guards";
 import { createClient } from "@/lib/supabase/server";
-import { manageStaffAction, openPaymentProofAction, reviewEftAction } from "./actions";
+import { manageStaffAction, openPaymentProofAction, publishBusinessLeadAction, reviewBusinessLeadAction, reviewEftAction } from "./actions";
 
 type SearchParams = Promise<{ result?: string }>;
 
 const resultMessages: Record<string, string> = {
   "payment-reviewed": "Payment review saved.",
+  "lead-reviewed": "Lead review decision saved.",
+  "lead-review-failed": "Lead review could not be completed. Check eligibility and try again.",
+  "lead-published": "Lead published and available for eligible allocation.",
+  "lead-publish-failed": "Lead could not be published. Recheck approval and eligibility requirements.",
+  "invalid-lead-review": "The lead review request was invalid.",
+  "marketing-confirmation-required": "Confirm the permitted marketing use before approving this lead.",
   "payment-review-failed": "Payment review could not be completed. Check the payment status and try again.",
   "invalid-payment-action": "The payment action was invalid.",
   "staff-updated": "Staff account updated.",
@@ -25,7 +31,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
   const supabase = await createClient();
   const params = await searchParams;
 
-  const [leadsCount, customersCount, submittedCount, paymentResult, staffResult] = await Promise.all([
+  const [leadsCount, customersCount, submittedCount, paymentResult, staffResult, reviewQueue] = await Promise.all([
     supabase.from("leads").select("id", { count: "exact", head: true }),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
     supabase.from("subscription_payments").select("id", { count: "exact", head: true }).eq("status", "submitted"),
@@ -34,6 +40,9 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
       .eq("status", "submitted").order("created_at", { ascending: true }).limit(50),
     supabase.from("profiles").select("id,full_name,role,account_status,created_at")
       .in("role", ["admin", "researcher"]).order("created_at", { ascending: false }).limit(100),
+    supabase.from("leads")
+      .select("id,status,source_reference,source_url,lawful_basis,permitted_purpose,marketing_permission,personal_information_present,suppression_reason,last_verified_at,owner_review_note,created_at,businesses(trading_name,locality,province_code),lead_verifications(outcome,verification_method,evidence_reference,verified_at)")
+      .in("status", ["verified", "approved"]).order("last_verified_at", { ascending: false }).limit(100),
   ]);
 
   const customerIds = [...new Set((paymentResult.data ?? []).map((payment) => payment.customer_id))];
@@ -43,7 +52,7 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
   const customerNames = new Map((customersResult.data ?? []).map((profile) => [profile.id, profile.full_name || "Customer"]));
 
   const queryError = leadsCount.error || customersCount.error || submittedCount.error ||
-    paymentResult.error || staffResult.error || customersResult.error;
+    paymentResult.error || staffResult.error || customersResult.error || reviewQueue.error;
   const resultMessage = params.result ? resultMessages[params.result] : undefined;
 
   return (
@@ -60,6 +69,65 @@ export default async function OwnerPage({ searchParams }: { searchParams: Search
           <div className="stat"><span className="muted">Lead records</span><b>{leadsCount.count ?? "—"}</b></div>
           <div className="stat"><span className="muted">Customer accounts</span><b>{customersCount.count ?? "—"}</b></div>
           <div className="stat"><span className="muted">EFTs awaiting review</span><b>{submittedCount.count ?? "—"}</b></div>
+        </section>
+
+        <section className="content-card" style={{ marginTop: 24 }}>
+          <h2>Lead approval and publication</h2>
+          <p className="muted">Review verified records before approval. Approval requires an explicit confirmation that the proposed use is permitted. Publishing is a separate action. Neither action is available to researchers or customers.</p>
+          {!reviewQueue.data?.length ? <p className="muted">No verified or approved leads are awaiting action.</p> : (
+            <div style={{ display: "grid", gap: 20 }}>
+              {reviewQueue.data.map((lead) => {
+                const business = Array.isArray(lead.businesses) ? lead.businesses[0] : lead.businesses;
+                const verifications = [...(lead.lead_verifications ?? [])].sort((a, b) =>
+                  new Date(b.verified_at).getTime() - new Date(a.verified_at).getTime()
+                );
+                const latest = verifications[0];
+                return (
+                  <article key={lead.id} style={{ borderTop: "1px solid var(--line, #ddd)", paddingTop: 16 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <strong>{business?.trading_name ?? "Business record"}</strong>
+                      <span className="status">{lead.status}</span>
+                    </div>
+                    <p className="muted">{business?.locality ?? "Locality not recorded"} · {business?.province_code ?? "Province not recorded"}</p>
+                    <p>Source: {lead.source_reference}</p>
+                    {lead.source_url && <p>Source URL: <a href={lead.source_url} target="_blank" rel="noreferrer">Open source</a></p>}
+                    <p>Lawful basis: {lead.lawful_basis || "Missing"}</p>
+                    <p>Permitted purpose: {lead.permitted_purpose || "Missing"}</p>
+                    <p>Marketing permission: {lead.marketing_permission}</p>
+                    <p>Personal information present: {lead.personal_information_present ? "Yes — not eligible for this publication workflow" : "No"}</p>
+                    <p>Suppression: {lead.suppression_reason || "No suppression reason recorded"}</p>
+                    <p>Last verified: {lead.last_verified_at ? new Date(lead.last_verified_at).toLocaleString("en-ZA") : "Not verified"}</p>
+                    <p className="muted">Verification records: {verifications.length}; latest outcome: {latest?.outcome ?? "None"}{latest?.verification_method ? ` · ${latest.verification_method}` : ""}{latest?.evidence_reference ? ` · Evidence: ${latest.evidence_reference}` : ""}</p>
+                    {lead.owner_review_note && <p className="muted">Previous owner note: {lead.owner_review_note}</p>}
+                    {lead.status === "verified" && (
+                      <form action={reviewBusinessLeadAction} style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                        <input type="hidden" name="lead_id" value={lead.id} />
+                        <label htmlFor={`review-note-${lead.id}`}>Review note / reason</label>
+                        <textarea id={`review-note-${lead.id}`} name="review_note" rows={2} maxLength={1000} />
+                        <label style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
+                          <input type="checkbox" name="marketing_permission_confirmed" />
+                          I have assessed the recorded lawful basis and permitted purpose and confirm the proposed disclosure/use is permitted for this lead.
+                        </label>
+                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                          <button className="button" type="submit" name="decision" value="approve">Approve lead</button>
+                          <button className="button secondary" type="submit" name="decision" value="return">Return for correction</button>
+                          <button className="button secondary" type="submit" name="decision" value="reject">Reject lead</button>
+                        </div>
+                      </form>
+                    )}
+                    {lead.status === "approved" && (
+                      <form action={publishBusinessLeadAction} style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                        <input type="hidden" name="lead_id" value={lead.id} />
+                        <label htmlFor={`publish-note-${lead.id}`}>Publication note (optional)</label>
+                        <textarea id={`publish-note-${lead.id}`} name="review_note" rows={2} maxLength={1000} />
+                        <button className="button" type="submit">Publish eligible lead</button>
+                      </form>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className="content-card" style={{ marginTop: 24 }}>

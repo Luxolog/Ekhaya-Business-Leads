@@ -45,7 +45,12 @@ export async function middleware(request: NextRequest) {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (profileError || !profile || profile.account_status !== "active" || !route.roles.includes(profile.role)) {
+  if (
+    profileError ||
+    !profile ||
+    profile.account_status !== "active" ||
+    !route.roles.includes(profile.role as (typeof route.roles)[number])
+  ) {
     return NextResponse.redirect(new URL("/unauthorized", request.url));
   }
 

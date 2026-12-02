@@ -28,7 +28,7 @@ end $;
 set role authenticated;
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claim.role','authenticated',false);
-do $
+do $$
 declare
   v_category uuid;
   v_first jsonb;

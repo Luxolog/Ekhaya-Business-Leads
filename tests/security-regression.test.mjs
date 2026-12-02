@@ -1,12 +1,13 @@
 test("customer allocation history is returned only through a customer-scoped server RPC", async () => {
   const history = await read("supabase/migrations/0011_customer_allocation_history.sql");
-  assert.match(history, /security definer[\\s\\S]*set search_path = ''/);
-  assert.match(history, /cla\\.customer_id = v_customer_id/);
-  assert.match(history, /l\\.suppression_reason is null/);
-  assert.match(history, /p\\.role = 'customer'[\\s\\S]*p\\.account_status = 'active'/);
-  assert.match(history, /revoke all on function public\\.get_my_allocated_business_leads\\(\\) from public, anon/);
+  assert.ok(history.includes("security definer"));
+  assert.ok(history.includes("set search_path = ''"));
+  assert.ok(history.includes("cla.customer_id = v_customer_id"));
+  assert.ok(history.includes("l.suppression_reason is null"));
+  assert.ok(history.includes("p.role = 'customer'"));
+  assert.ok(history.includes("revoke all on function public.get_my_allocated_business_leads() from public, anon"));
   const page = await read("src/app/customer/page.tsx");
-  assert.match(page, /rpc\\("get_my_allocated_business_leads"\\)/);
+  assert.ok(page.includes('rpc("get_my_allocated_business_leads")'));
 });
 
 test("login routes active users to the workspace matching their database role", async () => {

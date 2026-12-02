@@ -24,7 +24,7 @@ security definer
 set search_path = ''
 as $$
   select encode(
-    extensions.digest(
+    public.digest(
       convert_to(lower(trim(coalesce(p_kind,''))) || ':' ||
         regexp_replace(lower(trim(coalesce(p_value,''))), '\s+', '', 'g'), 'UTF8'),
       'sha256'

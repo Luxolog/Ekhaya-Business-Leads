@@ -101,7 +101,7 @@ export default function CustomerPage() {
         </div>
         {entitlement?.status==="active"&&remaining>0?<div className="content-card" style={{marginBottom:20}}>
           <h2>Claim a business lead</h2>
-          <p className="muted">Each claim uses one credit. Only published, approved, verified records that pass the platform's eligibility checks can be allocated.</p>
+          <p className="muted">Each claim uses one credit. Only published, approved, verified records that pass the platform&apos;s eligibility checks can be allocated.</p>
           <button className="button" disabled={claiming} onClick={claimLeads}>{claiming?"Allocating…":"Claim 1 lead"}</button>
         </div>:<div className="notice">{entitlement?"Your current lead allowance has been used or is inactive. Choose a monthly plan to request EFT payment and activate paid credits after administrator confirmation.":"No active free entitlement was found. Contact support if you believe this is an error."}</div>}
         {message&&<p className="notice" role="status">{message}</p>}

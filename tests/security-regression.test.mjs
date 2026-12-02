@@ -1,3 +1,21 @@
+test("Paystack recurring billing uses server-owned plan prices and service-only activation", async () => {
+  const billing = await read("supabase/migrations/0012_paystack_recurring_billing.sql");
+  assert.ok(billing.includes("create_paystack_subscription_request"));
+  assert.ok(billing.includes("payment_method in ('eft','paystack','ikhokha')"));
+  assert.ok(billing.includes("apply_paystack_subscription_payment"));
+  assert.ok(billing.includes("apply_paystack_subscription_renewal"));
+  assert.ok(billing.includes("auth.role() <> 'service_role'"));
+  assert.ok(billing.includes("monthly_price_cents"));
+  const initialize = await read("src/app/api/payments/paystack/initialize/route.ts");
+  assert.ok(initialize.includes("PAYSTACK_PLAN_STARTER"));
+  assert.ok(initialize.includes("transaction/initialize"));
+  assert.ok(initialize.includes("create_paystack_subscription_request"));
+  const webhook = await read("src/app/api/webhooks/paystack/route.ts");
+  assert.ok(webhook.includes("timingSafeEqual"));
+  assert.ok(webhook.includes("transaction/verify"));
+  assert.ok(webhook.includes("apply_paystack_subscription_renewal"));
+});
+
 test("customer allocation history is returned only through a customer-scoped server RPC", async () => {
   const history = await read("supabase/migrations/0011_customer_allocation_history.sql");
   assert.ok(history.includes("security definer"));

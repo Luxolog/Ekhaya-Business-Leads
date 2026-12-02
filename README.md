@@ -54,9 +54,9 @@ The repository is currently public. Never commit credentials, API keys, service-
 
 The public landing page, approved plan data, customer registration and login interfaces, customer dashboard scaffold, researcher demonstration page, owner preview and Supabase client helpers exist on the foundation branch.
 
-The current customer dashboard calls database RPC functions for free and subscription lead claims, but the corresponding SQL definitions and their security have not yet been verified. The owner and researcher pages are explicitly previews and are not protected operational workspaces. Supabase is not connected; payment review, private proof-of-payment handling, secure role provisioning, complete server-side route protection and automated tests are not verified as implemented.
+Five initial database migrations and a sixth security-hardening migration are present under `supabase/migrations/`. They define the draft schema, customer entitlements, free and paid lead allocation, manual EFT billing and additional policy hardening. These SQL files have been inspected but have **not** been applied to any Supabase project or validated against a live PostgreSQL test database.
 
-The five migration files referenced in the development plan have not yet been located at the initially checked `supabase/migrations/0001_*.sql` paths. Do not assume they are absent or recreate them until the repository's actual file paths and contents have been confirmed. No migrations have been applied to a database.
+The sixth migration restricts researcher-created leads to collected drafts, disables direct customer inserts into legacy order tables until trusted checkout exists, and hardens RLS helper function search paths. The owner and researcher pages remain previews, not protected operational workspaces. Supabase is not connected; payment review UI, private proof-of-payment handling, secure staff role provisioning, complete server-side route protection and automated tests remain outstanding.
 
 ## Local verification
 

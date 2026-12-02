@@ -21,6 +21,7 @@ Ekhaya Business Leads is a South African prospecting product of Ekhaya Technolog
 - Feature flag REEFAPI_DISCOVERY_ENABLED=true.
 - Provider credits and completeness metadata returned for monitoring.
 - Results labelled candidate_unverified and paidLeadEligible=false.
+- Optional, manually selected Bing Maps and Apple Maps cross-checking. Name plus an independently matching phone, website or location is required before a source is counted as corroboration; matches still do not make a lead verified.
 - Preview only; no Supabase writes are performed.
 
 ## Cost controls

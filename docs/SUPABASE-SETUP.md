@@ -29,6 +29,7 @@ The five free leads and paid monthly credits are usage entitlements, not automat
 5. `0005_paid_lead_allocation.sql`
 6. `0006_security_hardening.sql`
 7. `0007_owner_staff_provisioning.sql`
+8. `0008_private_payment_proofs.sql`
 
 These migrations are drafts and have **not** been applied to any Supabase project. Review and test all SQL before use.
 
@@ -45,7 +46,9 @@ These migrations are drafts and have **not** been applied to any Supabase projec
 - The owner page reads lead/customer/payment counts, up to 50 submitted EFT records and up to 100 staff profiles.
 - EFT approval/rejection is performed by a server action that checks the owner role again and calls `review_subscription_eft`. The SQL function re-checks the caller's active owner/admin role and the payment's submitted state.
 - Staff changes are performed by a server action that checks the owner role and calls `manage_staff_account`; the SQL function checks the caller, target and allowed role/status values and writes an audit record.
-- The page shows whether a proof path exists, but does not expose a public URL or download. Secure private bucket setup and a signed-download workflow remain outstanding.
+- Customers upload a PDF, JPG or PNG proof file (maximum 5 MB) into a private bucket under `{auth-user-uuid}/{payment-uuid}/{random-file}`. Storage policies restrict upload and customer read to that payment owner while its payment is pending; active owner/admin accounts may read proofs for review.
+- The EFT submission RPC checks that the exact uploaded object exists in the private bucket and that the path matches the caller and payment. Uploads are immutable through client policies; there is no public bucket or public URL.
+- The owner dashboard can request a 60-second signed URL after a fresh owner-role check. Signed access depends on the dedicated project's storage policies being applied.
 - A submitted proof image is not proof that funds cleared. Reconcile the EFT in the verified business bank account before approval.
 
 ## Required before enabling registration or billing
@@ -58,14 +61,14 @@ These migrations are drafts and have **not** been applied to any Supabase projec
 6. Never put a service-role key in browser code or a `NEXT_PUBLIC_` variable.
 7. Test duplicate signups, unverified email, confirmed signup, profile creation, one-time free entitlement, suspended accounts and repeated free-credit claims.
 8. Configure a verified business bank account and publish payment instructions only after ownership and details are confirmed.
-9. Configure a private storage bucket and customer-scoped upload policies before enabling proof-of-payment upload.
+9. Apply migration 0008 to create the private storage bucket and customer/payment-scoped upload/read policies before enabling proof-of-payment upload.
 10. Test successful/rejected EFT, duplicate payment requests, plan changes, period boundaries, exhausted credits and renewal behaviour.
 11. Configure the public site URL and email confirmation templates before opening customer registration.
 
 ## Remaining security and product work
 
 - Build the operational researcher workspace and remaining owner modules for lead approvals, POPIA requests, suppression and audit review.
-- Implement secure EFT proof upload UI, private bucket policies and authorised signed downloads.
+- Test secure EFT proof upload UI, private bucket policies and authorised signed downloads against the dedicated project.
 - Add automated subscription expiry/renewal handling if required; this is not automatic recurring billing.
 - Add automated RLS and RPC tests for anonymous users, unverified users, customer A, customer B, researcher, administrator and owner.
 - Run `npm run lint`, `npm run typecheck` and `npm run build` in a local checkout. They have not yet been run in this work session.

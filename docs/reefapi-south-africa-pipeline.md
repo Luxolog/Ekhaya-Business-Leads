@@ -26,7 +26,7 @@ Ekhaya Business Leads is a South African prospecting product of Ekhaya Technolog
 
 ## Cost controls
 
-Google Maps place/search is currently listed at 2 ReefAPI credits per successful call. The endpoint is never called automatically on page load and has no automatic retry. A staff member must initiate each search. The response's charged_credits value should be stored when a persistent job ledger is implemented.
+Google Maps place/search is listed at 2 ReefAPI credits per successful call. Optional Bing Maps and Apple Maps cross-checks are separate calls; the current minimum charges can make a three-source search approximately 6 credits total. Confirm live endpoint pricing before broad use. Searches are never triggered on page load and have no automatic retry. A staff member must initiate each search.
 
 Required server environment:
 - REEFAPI_KEY — secret; server-side only.
@@ -64,10 +64,10 @@ Initial sectors: retail and wholesale; marketplace sellers; household goods, bea
 
 Pilot coverage should start in Gauteng, Western Cape and KwaZulu-Natal, then expand based on demand and source coverage.
 
-## Additional providers — not yet integrated
+## Additional providers — partially integrated
 
-- Bing Maps: independent discovery/enrichment; validate local coverage and terms.
-- Apple Maps: additional discovery; validate local coverage and terms.
+- Bing Maps: optional, manually selected cross-check; validate local coverage and terms.
+- Apple Maps: optional, manually selected cross-check; validate local coverage and terms.
 - Company Intelligence: domain-based profiles and field provenance.
 - Email Health: domain email/DNS health only, not mailbox existence.
 - Trustpilot: reputation where a matching company profile exists.

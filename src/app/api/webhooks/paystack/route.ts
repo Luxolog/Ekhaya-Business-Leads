@@ -4,11 +4,36 @@ import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 
-function validSignature(raw: Buffer, signature: string | null, secret: string) {
+function validLegacySignature(raw: Buffer, signature: string | null, secret: string) {
   if (!signature || !/^[a-f0-9]{128}$/i.test(signature)) return false;
   const expected = createHmac("sha512", secret).update(raw).digest();
   const received = Buffer.from(signature, "hex");
   return received.length === expected.length && timingSafeEqual(received, expected);
+}
+
+function validTimestampedSignature(raw: Buffer, header: string | null, secret: string) {
+  if (!header) return false;
+  let timestamp = "";
+  const signatures: string[] = [];
+  for (const part of header.split(",")) {
+    const index = part.indexOf("=");
+    if (index < 0) continue;
+    const key = part.slice(0,index).trim();
+    const value = part.slice(index+1).trim();
+    if (key === "t") timestamp = value;
+    if (key === "v1") {
+      const colon = value.indexOf(":");
+      if (colon >= 0) signatures.push(value.slice(colon+1));
+    }
+  }
+  if (!/^[0-9]+$/.test(timestamp) ||
+      Math.abs(Math.floor(Date.now()/1000)-Number(timestamp)) > 300) return false;
+  const expected = createHmac("sha512",secret).update(timestamp+".").update(raw).digest();
+  return signatures.some(hex => {
+    if (!/^[a-f0-9]{128}$/i.test(hex)) return false;
+    const received=Buffer.from(hex,"hex");
+    return received.length===expected.length && timingSafeEqual(received,expected);
+  });
 }
 
 export async function POST(request: Request) {
@@ -21,8 +46,8 @@ export async function POST(request: Request) {
   }
 
   const raw = Buffer.from(await request.arrayBuffer());
-  if (!validSignature(raw, request.headers.get("x-paystack-signature"), secret) &&
-      !validSignature(raw, request.headers.get("paystack-signature"), webhookSecret)) {
+  if (!validLegacySignature(raw, request.headers.get("x-paystack-signature"), secret) &&
+      !validTimestampedSignature(raw, request.headers.get("paystack-signature"), webhookSecret)) {
     return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
   }
 
@@ -35,7 +60,7 @@ export async function POST(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const eventId = String(event?.data?.id ?? event?.data?.reference ?? "");
+  const eventId = `${eventTypePlaceholder}`;
   const eventType = String(event?.event ?? "unknown");
   if (!eventId) return NextResponse.json({ received: true });
 
@@ -102,16 +127,12 @@ export async function POST(request: Request) {
       const emailToken = String(event?.data?.email_token ?? "");
       const email = String(event?.data?.customer?.email ?? "").toLowerCase();
       if (code && email) {
-        const { data: customer } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-        const matched = customer.users.find(u => (u.email ?? "").toLowerCase() === email);
-        if (matched) {
-          const { error } = await admin.from("customer_subscriptions")
-            .update({ paystack_subscription_code: code, paystack_customer_code: customerCode || null,
-              paystack_email_token: emailToken || null })
-            .eq("customer_id", matched.id).eq("payment_provider", "paystack")
-            .in("status", ["pending_payment","active"]);
-          if (error) throw error;
-        }
+        const { error } = await admin.from("customer_subscriptions")
+          .update({ paystack_subscription_code: code, paystack_customer_code: customerCode || null,
+            paystack_email_token: emailToken || null })
+          .eq("customer_email", email).eq("payment_provider", "paystack")
+          .in("status", ["pending_payment","active"]);
+        if (error) throw error;
       }
     } else if (eventType === "invoice.payment_failed") {
       const code = String(event?.data?.subscription?.subscription_code ?? "");
@@ -120,11 +141,8 @@ export async function POST(request: Request) {
           .update({ status: "past_due", last_payment_status: "failed", updated_at: new Date().toISOString() })
           .eq("paystack_subscription_code", code);
         if (error) throw error;
-        const { error: entitlementError } = await admin.from("customer_entitlements")
-          .update({ status: "expired", updated_at: new Date().toISOString() })
-          .eq("entitlement_type", "subscription")
-          .in("customer_id", (await admin.from("customer_subscriptions").select("customer_id").eq("paystack_subscription_code", code)).data?.map(x => x.customer_id) ?? []);
-        if (entitlementError) throw entitlementError;
+        // Existing paid access remains valid until its recorded period_end.
+        // The customer cannot receive the next allowance unless a renewal succeeds.
       }
     } else if (eventType === "subscription.not_renew") {
       const code = String(event?.data?.subscription_code ?? "");

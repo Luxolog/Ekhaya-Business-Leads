@@ -62,7 +62,7 @@ Supabase is not connected. Private proof uploads and owner-only signed access ar
 
 ## Local verification
 
-A Node.js built-in static security regression suite is available. Run `npm test` to check critical SQL source invariants, including duplicate matching, role gates, allocation eligibility, suppression, lead quality and approval/publication separation. These are source-level regression checks only; they do not execute PostgreSQL or prove runtime RLS behaviour.
+GitHub Actions runs the security regression suite, ESLint, TypeScript checking and a production build on pushes and pull requests to `foundation`. A Node.js built-in static security regression suite is available. Run `npm test` to check critical SQL source invariants, including duplicate matching, role gates, allocation eligibility, suppression, lead quality and approval/publication separation. These are source-level regression checks only; they do not execute PostgreSQL or prove runtime RLS behaviour.
 
 Install dependencies with `npm install`, then run:
 

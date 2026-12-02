@@ -100,7 +100,7 @@ reset role;
 -- The trusted service role cannot bootstrap a second owner.
 set role service_role;
 select set_config('request.jwt.claim.role','service_role',false);
-do $
+do $$
 begin
   begin
     perform public.bootstrap_first_owner('10000000-0000-4000-8000-000000000002');

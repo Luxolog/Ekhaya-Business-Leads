@@ -22,7 +22,53 @@ begin
   insert into public.leads(business_id,status,assigned_researcher,source_reference,lawful_basis,permitted_purpose,last_verified_at,marketing_permission,quality_score)
     values (v_business,'collected',v_researcher,'synthetic-ci-source','test-only basis','test-only purpose',now(),'not_assessed',80)
     returning id into v_lead;
-end $$;
+end $;
+
+-- Exercise the real researcher capture RPC: a repeated business must be blocked.
+set role authenticated;
+select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+do $
+declare
+  v_category uuid;
+  v_first jsonb;
+  v_second jsonb;
+  v_count integer;
+begin
+  select id into v_category from public.categories where name='CI Test Category';
+  v_first := public.create_research_business_lead(
+    'Synthetic Duplicate Guard Ltd','Synthetic Duplicate Guard Ltd',v_category,
+    'GP','Centurion','https://duplicate-guard.example.test',
+    'contact@duplicate-guard.example.test','+27 82 555 0199',
+    'synthetic-duplicate-test','https://source.example.test/business/duplicate-guard',
+    'test-only lawful basis','test-only verification purpose',false
+  );
+  if coalesce((v_first->>'created')::boolean,false) is not true then
+    raise exception 'Duplicate capture integration test: first submission was not created: %',v_first;
+  end if;
+
+  v_second := public.create_research_business_lead(
+    'Synthetic Duplicate Guard Ltd','Synthetic Duplicate Guard Ltd',v_category,
+    'GP','Centurion','https://duplicate-guard.example.test',
+    'contact@duplicate-guard.example.test','+27 82 555 0199',
+    'synthetic-duplicate-test-repeat','https://source.example.test/business/duplicate-guard',
+    'test-only lawful basis','test-only verification purpose',false
+  );
+  if coalesce((v_second->>'created')::boolean,true) is not false
+     or v_second->>'reason' <> 'possible_duplicate' then
+    raise exception 'Duplicate capture integration test: repeat submission was not blocked: %',v_second;
+  end if;
+
+  select count(*) into v_count
+  from public.leads l
+  join public.businesses b on b.id=l.business_id
+  where b.trading_name='Synthetic Duplicate Guard Ltd'
+    and b.general_business_email='contact@duplicate-guard.example.test';
+  if v_count <> 1 then
+    raise exception 'Duplicate capture integration test: expected one lead, found %',v_count;
+  end if;
+end $;
+reset role;
 
 -- Customer A must not read Customer B's profile or entitlement.
 set role authenticated;

@@ -13,12 +13,9 @@ declare
   v_entitlement uuid;
 begin
   insert into auth.users(id) values (v_customer_a),(v_customer_b),(v_owner),(v_researcher);
-  insert into public.profiles(id,role,account_status)
-    values (v_customer_a,'customer','active'),(v_customer_b,'customer','active'),
-           (v_owner,'owner','active'),(v_researcher,'researcher','active');
-  insert into public.customer_entitlements(customer_id,entitlement_type,plan_code,lead_limit,status)
-    values (v_customer_a,'free_trial','free',5,'active')
-    returning id into v_entitlement;
+  -- The auth.users trigger provisions active customer profiles and five free credits.
+  update public.profiles set role='owner' where id=v_owner;
+  update public.profiles set role='researcher' where id=v_researcher;
   insert into public.categories(name) values ('CI Test Category') on conflict(name) do nothing;
   insert into public.businesses(trading_name,category_id,province_code,locality,created_by)
     values ('Synthetic CI Business',(select id from public.categories where name='CI Test Category'),'GP','Pretoria',v_researcher)

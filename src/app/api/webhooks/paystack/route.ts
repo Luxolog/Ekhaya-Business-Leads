@@ -67,8 +67,23 @@ export async function POST(request: Request) {
   const { error: insertError } = await admin.from("payment_provider_events").insert({
     provider: "paystack", provider_event_id: eventId, event_type: eventType,
   });
-  if (insertError?.code === "23505") return NextResponse.json({ received: true, duplicate: true });
-  if (insertError) return NextResponse.json({ error: "Could not record payment event." }, { status: 500 });
+  if (insertError?.code === "23505") {
+    const { data: existing } = await admin.from("payment_provider_events")
+      .select("processing_status")
+      .eq("provider","paystack").eq("provider_event_id",eventId).maybeSingle();
+    if (existing?.processing_status !== "failed") {
+      return NextResponse.json({ received: true, duplicate: true });
+    }
+    await admin.from("payment_provider_events")
+      .delete().eq("provider","paystack").eq("provider_event_id",eventId);
+    const { error: retryInsertError } = await admin.from("payment_provider_events").insert({
+      provider:"paystack",provider_event_id:eventId,event_type:eventType,
+    });
+    if (retryInsertError) return NextResponse.json({ error:"Could not retry payment event." },{status:500});
+  }
+  if (insertError && insertError.code !== "23505") {
+    return NextResponse.json({ error: "Could not record payment event." }, { status: 500 });
+  }
 
   try {
     if (eventType === "charge.success") {

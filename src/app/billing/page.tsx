@@ -71,7 +71,7 @@ export default function BillingPage() {
         <section className="content-card" style={{marginTop:20}}>
           <h2>Automatic monthly billing</h2>
           <p className="muted">Paystack manages the recurring card payment schedule. We activate or renew lead credits only after a signed webhook and server-side transaction verification confirm successful payment.</p>
-          <p className="muted">Failed renewals do not grant a new month's credits. Customers can cancel future renewals; access is limited to the paid period already recorded.</p>
+          <p className="muted">Failed renewals do not grant a new month's credits. Subscription cancellation controls will be enabled before public launch; access is limited to the paid period already recorded.</p>
           <p className="muted">iKhokha is reserved for supported one-off payments and will not be used for recurring subscription debits.</p>
         </section>
       </>}

@@ -2,7 +2,7 @@
 -- Seed data is synthetic and removed with the ephemeral CI service container.
 \set ON_ERROR_STOP on
 
-do $$
+do $seed$
 declare
   v_customer_a uuid := '10000000-0000-4000-8000-000000000001';
   v_customer_b uuid := '10000000-0000-4000-8000-000000000002';
@@ -22,13 +22,13 @@ begin
   insert into public.leads(business_id,status,assigned_researcher,source_reference,lawful_basis,permitted_purpose,last_verified_at,marketing_permission,quality_score)
     values (v_business,'collected',v_researcher,'synthetic-ci-source','test-only basis','test-only purpose',now(),'not_assessed',80)
     returning id into v_lead;
-end $;
+end $seed$;
 
 -- Exercise the real researcher capture RPC: a repeated business must be blocked.
 set role authenticated;
 select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000001',false);
 select set_config('request.jwt.claim.role','authenticated',false);
-do $$
+do $dupe$
 declare
   v_category uuid;
   v_first jsonb;
@@ -67,7 +67,7 @@ begin
   if v_count <> 1 then
     raise exception 'Duplicate capture integration test: expected one lead, found %',v_count;
   end if;
-end $;
+end $dupe$;
 reset role;
 
 -- Customer A must not read Customer B's profile or entitlement.

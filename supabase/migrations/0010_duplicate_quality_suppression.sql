@@ -29,7 +29,7 @@ as $$
         lower(trim(coalesce(p_kind,''))) || ':' ||
         case lower(trim(coalesce(p_kind,'')))
           when 'phone' then regexp_replace(coalesce(p_value,''),'[^0-9]','','g')
-          when 'domain' then lower(regexp_replace(regexp_replace(trim(coalesce(p_value,'')),'^https?://','', 'i'),'[/\?#].*
+          when 'domain' then lower(regexp_replace(regexp_replace(trim(coalesce(p_value,'')),'^https?://','', 'i'),'[/#?].*$','','i'))
 $$;
 
 revoke all on function public.business_suppression_hash(text,text) from public, anon, authenticated;
@@ -90,7 +90,7 @@ begin
     raise exception 'Source URL must use HTTPS' using errcode = '22023';
   end if;
 
-  v_domain := case when p_website_url is null then null
+  v_domain := case when p_website_url is null then null else lower(regexp_replace(regexp_replace(p_website_url,'^https?://','', 'i'),'[/#?].*$','','i')) end;
     else lower(regexp_replace(regexp_replace(p_website_url,'^https?://','', 'i'),'[/?#].*$','','i')) end;
 
   -- Serialise matching submissions to reduce concurrent duplicate creation.
@@ -123,7 +123,7 @@ begin
       and (
         (v_email is not null and lower(trim(coalesce(b.general_business_email,''))) = v_email)
         or (v_phone is not null and regexp_replace(coalesce(b.general_business_phone,''),'[^0-9]','','g') = v_phone)
-        or (v_domain is not null and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/?#].*$','','i')) = v_domain)
+      and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/#?].*$','','i'))=v_value
         or (lower(trim(b.trading_name)) = lower(v_name)
           and coalesce(lower(trim(b.locality)),'') = coalesce(v_locality,'')
           and coalesce(upper(trim(b.province_code)),'') = coalesce(v_province,''))
@@ -236,7 +236,7 @@ begin
   else
     update public.leads l set status='suppressed',suppression_reason=left(trim(p_reason),500),updated_at=now()
     from public.businesses b where b.id=l.business_id
-      and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/?#].*$','','i'))=v_value
+      and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/#?].*$','','i'))=v_value
       and l.status <> 'rejected';
   end if;
 
@@ -321,7 +321,7 @@ begin
     raise exception 'Source URL must use HTTPS' using errcode = '22023';
   end if;
 
-  v_domain := case when p_website_url is null then null
+  v_domain := case when p_website_url is null then null else lower(regexp_replace(regexp_replace(p_website_url,'^https?://','', 'i'),'[/#?].*$','','i')) end;
     else lower(regexp_replace(regexp_replace(p_website_url,'^https?://','', 'i'),'[/?#].*$','','i')) end;
 
   -- Serialise matching submissions to reduce concurrent duplicate creation.
@@ -354,7 +354,7 @@ begin
       and (
         (v_email is not null and lower(trim(coalesce(b.general_business_email,''))) = v_email)
         or (v_phone is not null and regexp_replace(coalesce(b.general_business_phone,''),'[^0-9]','','g') = v_phone)
-        or (v_domain is not null and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/?#].*$','','i')) = v_domain)
+      and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/#?].*$','','i'))=v_value
         or (lower(trim(b.trading_name)) = lower(v_name)
           and coalesce(lower(trim(b.locality)),'') = coalesce(v_locality,'')
           and coalesce(upper(trim(b.province_code)),'') = coalesce(v_province,''))
@@ -460,7 +460,7 @@ begin
   else
     update public.leads l set status='suppressed',suppression_reason=left(trim(p_reason),500),updated_at=now()
     from public.businesses b where b.id=l.business_id
-      and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/?#].*$','','i'))=v_value
+      and lower(regexp_replace(regexp_replace(coalesce(b.website_url,''),'^https?://','', 'i'),'[/#?].*$','','i'))=v_value
       and l.status <> 'rejected';
   end if;
 

@@ -15,6 +15,44 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  database-security:
+    name: PostgreSQL migration and RLS integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: business_leads_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d business_leads_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Prepare Supabase-compatible test roles and schemas
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d business_leads_test -v ON_ERROR_STOP=1 -f tests/postgres-bootstrap.sql
+      - name: Apply all draft migrations to disposable PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying $migration to disposable CI database"
+            psql -h localhost -U postgres -d business_leads_test -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Run database RLS and permission regression tests
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d business_leads_test -v ON_ERROR_STOP=1 -f tests/postgres-security-regression.sql
+
   checks:
     name: Static security tests, lint, typecheck and build
     runs-on: ubuntu-latest

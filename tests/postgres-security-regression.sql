@@ -1,0 +1,124 @@
+-- Integration tests against the disposable PostgreSQL CI database.
+-- Seed data is synthetic and removed with the ephemeral CI service container.
+\set ON_ERROR_STOP on
+
+do $$
+declare
+  v_customer_a uuid := '10000000-0000-4000-8000-000000000001';
+  v_customer_b uuid := '10000000-0000-4000-8000-000000000002';
+  v_owner uuid := '20000000-0000-4000-8000-000000000001';
+  v_researcher uuid := '30000000-0000-4000-8000-000000000001';
+  v_business uuid;
+  v_lead uuid;
+  v_entitlement uuid;
+begin
+  insert into auth.users(id) values (v_customer_a),(v_customer_b),(v_owner),(v_researcher);
+  insert into public.profiles(id,role,account_status)
+    values (v_customer_a,'customer','active'),(v_customer_b,'customer','active'),
+           (v_owner,'owner','active'),(v_researcher,'researcher','active');
+  insert into public.customer_entitlements(customer_id,entitlement_type,plan_code,lead_limit,status)
+    values (v_customer_a,'free_trial','free',5,'active')
+    returning id into v_entitlement;
+  insert into public.categories(name) values ('CI Test Category') on conflict(name) do nothing;
+  insert into public.businesses(trading_name,category_id,province_code,locality,created_by)
+    values ('Synthetic CI Business',(select id from public.categories where name='CI Test Category'),'GP','Pretoria',v_researcher)
+    returning id into v_business;
+  insert into public.leads(business_id,status,assigned_researcher,source_reference,lawful_basis,permitted_purpose,last_verified_at,marketing_permission,quality_score)
+    values (v_business,'collected',v_researcher,'synthetic-ci-source','test-only basis','test-only purpose',now(),'not_assessed',80)
+    returning id into v_lead;
+end $$;
+
+-- Customer A must not read Customer B's profile or entitlement.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+do $$
+begin
+  if exists (select 1 from public.profiles where id='10000000-0000-4000-8000-000000000002') then
+    raise exception 'RLS regression: customer can read another customer profile';
+  end if;
+  if exists (select 1 from public.customer_entitlements where customer_id='10000000-0000-4000-8000-000000000002') then
+    raise exception 'RLS regression: customer can read another customer entitlement';
+  end if;
+  if exists (select 1 from public.leads) then
+    raise exception 'RLS regression: customer can read an unpurchased lead';
+  end if;
+end $$;
+reset role;
+
+-- Customer role cannot bootstrap the first owner.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+do $$
+begin
+  begin
+    perform public.bootstrap_first_owner('10000000-0000-4000-8000-000000000001');
+    raise exception 'Security regression: authenticated customer bootstrapped owner';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+reset role;
+
+-- The owner may manage staff, but cannot assign a second owner through this RPC.
+set role authenticated;
+select set_config('request.jwt.claim.sub','20000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+do $$
+begin
+  perform public.manage_staff_account('30000000-0000-4000-8000-000000000001','admin','active');
+  if not exists (select 1 from public.profiles where id='30000000-0000-4000-8000-000000000001' and role='admin') then
+    raise exception 'Owner staff provisioning did not assign admin role';
+  end if;
+  begin
+    perform public.manage_staff_account('10000000-0000-4000-8000-000000000002','owner','active');
+    raise exception 'Security regression: owner RPC assigned a second owner';
+  exception when raise_exception then
+    if sqlerrm = 'Security regression: owner RPC assigned a second owner' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- Verify that only the active owner/admin can add a suppression entry.
+set role authenticated;
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',false);
+select set_config('request.jwt.claim.role','authenticated',false);
+do $$
+begin
+  begin
+    perform public.manage_business_suppression('email','blocked@example.test','test suppression');
+    raise exception 'Security regression: customer managed suppression';
+  exception when insufficient_privilege then
+    null;
+  end;
+end $$;
+reset role;
+
+-- Service role can bootstrap first owner once, but the RPC refuses a second owner.
+set role service_role;
+select set_config('request.jwt.claim.role','service_role',false);
+select public.bootstrap_first_owner('20000000-0000-4000-8000-000000000001');
+do $$
+begin
+  begin
+    perform public.bootstrap_first_owner('10000000-0000-4000-8000-000000000002');
+    raise exception 'Security regression: second owner bootstrap succeeded';
+  exception when raise_exception then
+    if sqlerrm = 'Security regression: second owner bootstrap succeeded' then raise; end if;
+  end;
+end $$;
+reset role;
+
+-- Confirm the first-owner bootstrap changed only the intended profile.
+do $$
+begin
+  if not exists (select 1 from public.profiles where id='20000000-0000-4000-8000-000000000001' and role='owner' and account_status='active') then
+    raise exception 'First owner bootstrap failed';
+  end if;
+  if exists (select 1 from public.profiles where id='10000000-0000-4000-8000-000000000002' and role='owner') then
+    raise exception 'Unexpected second owner exists';
+  end if;
+end $$;
+
+select 'Database migration and RLS regression tests passed' as result;

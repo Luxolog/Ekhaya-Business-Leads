@@ -120,3 +120,26 @@ export async function openPaymentProofAction(formData: FormData) {
   if (error || !data?.signedUrl) redirect("/owner?result=proof-unavailable");
   redirect(data.signedUrl);
 }
+
+
+export async function manageBusinessSuppressionAction(formData: FormData) {
+  await requireAppRole(["owner"]);
+  const kind = String(formData.get("kind") ?? "");
+  const value = String(formData.get("value") ?? "").trim().slice(0, 254);
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 500);
+  const source = String(formData.get("source") ?? "").trim().slice(0, 500);
+  if (!["email", "phone", "domain"].includes(kind) || !value || !reason) {
+    redirect("/owner?result=invalid-suppression");
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("manage_business_suppression", {
+    p_kind: kind,
+    p_value: value,
+    p_reason: reason,
+    p_source: source || null,
+  });
+  if (error) redirect("/owner?result=suppression-failed");
+  revalidatePath("/owner");
+  revalidatePath("/researcher");
+  redirect("/owner?result=suppression-saved");
+}
